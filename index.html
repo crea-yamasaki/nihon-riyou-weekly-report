@@ -92,6 +92,10 @@
   .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
   .box { white-space:pre-wrap; border:1px solid var(--soft); padding:12px 14px; min-height:44px; background:#fff; }
   .hidden { display:none !important; }
+  .plan-day { margin-bottom:14px; }
+  .plan-day textarea { min-height:72px; }
+  .plan-day label.lb { margin-bottom:4px; }
+  .plan-day .box { min-height:36px; }
 
   /* ログイン */
   .login-wrap { max-width:400px; margin:90px auto; padding:0 22px; }
@@ -140,7 +144,7 @@
 <!-- ログイン -->
 <div id="login" class="hidden">
   <div class="login-wrap">
-    <a class="brand" href="https://nihonriyou.com/" target="_blank" rel="noopener">
+    <a class="brand" href="./">
       <img src="logo.svg" alt="日本理容" onerror="brandFallback(this)">
     </a>
     <h1>ログイン</h1>
@@ -161,7 +165,7 @@
 <!-- アプリ本体 -->
 <div id="app" class="hidden">
   <header class="top">
-    <a class="brand" href="https://nihonriyou.com/" target="_blank" rel="noopener">
+    <a class="brand" href="./">
       <img src="logo.svg" alt="日本理容" onerror="brandFallback(this)">
     </a>
     <div>
@@ -185,7 +189,7 @@
       <div id="n2Msg"></div>
       <div class="card">
         <div class="field"><label class="lb" for="f_actual">今週の実績</label><textarea id="f_actual"></textarea></div>
-        <div class="field"><label class="lb" for="f_plan">来週の予定</label><textarea id="f_plan"></textarea></div>
+        <div class="field"><label class="lb">来週の予定（7日間）</label><div id="planDays"></div></div>
         <div class="field"><label class="lb" for="f_issues">課題</label><textarea id="f_issues"></textarea></div>
         <div class="field"><label class="lb" for="f_reflection">所感</label><textarea id="f_reflection"></textarea></div>
         <div class="row right">
@@ -417,6 +421,37 @@ function setDefaultWeeks() {
   $('n2Week').value = w;
 }
 
+// ===== 来週7日分の予定 =====
+const DOW = ['日', '月', '火', '水', '木', '金', '土'];
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+}
+function dayLabel(dateStr) {
+  return `${dateStr}（${DOW[new Date(dateStr + 'T00:00:00').getDay()]}）`;
+}
+// 保存形式: 7要素のJSON配列（月〜日）。旧形式の単一テキストは月曜に入れる
+function planValues(plan) {
+  if (!plan) return Array(7).fill('');
+  try {
+    const arr = JSON.parse(plan);
+    if (Array.isArray(arr) && arr.length === 7) return arr.map(v => String(v ?? ''));
+  } catch (e) {}
+  return [plan, '', '', '', '', '', ''];
+}
+function renderPlanDays(week, values) {
+  const next = addDays(week, 7);
+  $('planDays').innerHTML = values.map((v, i) => `
+    <div class="plan-day">
+      <label class="lb" for="f_plan_${i}">${esc(dayLabel(addDays(next, i)))}</label>
+      <textarea id="f_plan_${i}">${esc(v)}</textarea>
+    </div>`).join('');
+}
+function readPlanDays() {
+  return Array.from({ length: 7 }, (_, i) => val('f_plan_' + i));
+}
+
 // ===== N2：週報 =====
 async function loadMyReport() {
   const week = mondayOf($('n2Week').value);
@@ -432,9 +467,11 @@ async function loadMyReport() {
 }
 
 function fillForm(r, week) {
-  ['actual', 'plan', 'issues', 'reflection'].forEach(k => { $('f_' + k).value = r ? (r[k] ?? '') : ''; });
+  ['actual', 'issues', 'reflection'].forEach(k => { $('f_' + k).value = r ? (r[k] ?? '') : ''; });
+  renderPlanDays(week, planValues(r ? r.plan : ''));
   const locked = !!(r && r.status === '評価済');
-  ['f_actual', 'f_plan', 'f_issues', 'f_reflection'].forEach(id => { $(id).disabled = locked; });
+  ['f_actual', 'f_issues', 'f_reflection'].forEach(id => { $(id).disabled = locked; });
+  document.querySelectorAll('#planDays textarea').forEach(el => { el.disabled = locked; });
   $('n2Draft').disabled = locked;
   $('n2Submit').disabled = locked;
 
@@ -453,7 +490,7 @@ async function saveMyReport(submit) {
   const payload = {
     week_start: mondayOf($('n2Week').value),
     actual: val('f_actual'),
-    plan: val('f_plan'),
+    plan: JSON.stringify(readPlanDays()),
     issues: val('f_issues'),
     reflection: val('f_reflection'),
     submit
@@ -533,7 +570,8 @@ function showReport(index) {
   box.innerHTML = `
     <h3>${esc(r.name)} さんの週報（${esc(rep.week_start)} 週）</h3>
     <div class="field"><label class="lb">今週の実績</label><div class="box">${esc(rep.actual)}</div></div>
-    <div class="field"><label class="lb">来週の予定</label><div class="box">${esc(rep.plan)}</div></div>
+    <div class="field"><label class="lb">来週の予定（7日間）</label>${planValues(rep.plan).map((v, i) => `
+      <div class="plan-day"><div class="muted">${esc(dayLabel(addDays(rep.week_start, 7 + i)))}</div><div class="box">${esc(v)}</div></div>`).join('')}</div>
     <div class="field"><label class="lb">課題</label><div class="box">${esc(rep.issues)}</div></div>
     <div class="field"><label class="lb">所感</label><div class="box">${esc(rep.reflection)}</div></div>
     <p class="muted">提出日時：${esc(rep.submitted_at)}　／　最終更新：${esc(rep.updated_at)}</p>`;
@@ -557,7 +595,7 @@ async function loadUsers() {
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
           <button class="btn sm" data-reset="${i}">PW再設定</button>
-          ${u.user_id !== me.user_id ? `<button class="btn sm danger" data-toggle="${i}">${u.is_active ? '無効化' : '有効化'}</button>` : ''}
+          ${u.user_id !== me.user_id ? `<button class="btn sm danger" data-delete="${i}">削除</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) {
@@ -636,13 +674,11 @@ async function saveModal() {
   }
 }
 
-async function toggleActive(u) {
-  const next = !u.is_active;
-  const label = next ? '有効化' : '無効化';
-  if (!confirm(`${u.name}（${u.user_id}）を${label}します。よろしいですか？`)) return;
+async function deleteUser(u) {
+  if (!confirm(`${u.name}（${u.user_id}）を削除します。この操作は取り消せません。よろしいですか？`)) return;
   try {
-    await api('updateUser', { user_id: u.user_id, is_active: next }, `${label}しています`);
-    showMsg($('accountsMsg'), `${label}しました`, true);
+    await api('deleteUser', { user_id: u.user_id }, '削除しています');
+    showMsg($('accountsMsg'), '削除しました', true);
     loadUsers();
   } catch (e) {
     showMsg($('accountsMsg'), e.message);
@@ -680,7 +716,7 @@ $('accountsBody').addEventListener('click', e => {
   const t = e.target;
   if (t.dataset.edit !== undefined) openModal('edit', userRows[Number(t.dataset.edit)]);
   if (t.dataset.reset !== undefined) openModal('reset', userRows[Number(t.dataset.reset)]);
-  if (t.dataset.toggle !== undefined) toggleActive(userRows[Number(t.dataset.toggle)]);
+  if (t.dataset.delete !== undefined) deleteUser(userRows[Number(t.dataset.delete)]);
 });
 
 init();
