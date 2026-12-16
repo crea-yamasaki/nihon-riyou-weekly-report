@@ -17,14 +17,16 @@
   }
   .en { font-family:"Cormorant Garamond",serif; letter-spacing:.14em; text-transform:uppercase; }
 
-  /* ヘッダー */
+  /* ヘッダー・ロゴ */
   header.top {
     display:flex; align-items:center; justify-content:space-between;
-    padding:14px 36px; border-bottom:1px solid var(--line); background:#fff;
+    padding:12px 36px; border-bottom:1px solid var(--line); background:#fff;
     position:sticky; top:0; z-index:5;
   }
-  .logo { font-weight:700; font-size:20px; letter-spacing:.08em; line-height:1.2; }
-  .logo small { display:block; font-family:"Cormorant Garamond",serif; font-size:11px; letter-spacing:.24em; color:var(--sub); font-weight:600; }
+  .brand { display:flex; align-items:center; gap:12px; color:var(--ink); text-decoration:none; }
+  .brand img { height:34px; width:auto; display:block; }
+  .logo-text { font-weight:700; font-size:20px; letter-spacing:.08em; line-height:1.2; }
+  .logo-text small { display:block; font-family:"Cormorant Garamond",serif; font-size:11px; letter-spacing:.24em; color:var(--sub); font-weight:600; }
   .who { font-size:13px; color:var(--sub); margin-right:6px; }
   .link { background:none; border:0; color:var(--ink); text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; padding:0 0 0 12px; }
 
@@ -55,7 +57,7 @@
   input[type=date] { width:auto; }
   textarea { min-height:120px; resize:vertical; line-height:1.7; }
   input:focus, select:focus, textarea:focus { outline:2px solid #000; outline-offset:1px; }
-  input:disabled, textarea:disabled { background:var(--tint); color:var(--sub); }
+  input:disabled, textarea:disabled, select:disabled { background:var(--tint); color:var(--sub); }
   .btn {
     display:inline-block; font:inherit; font-size:14px; padding:10px 22px; border-radius:var(--r);
     border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; letter-spacing:.08em;
@@ -77,6 +79,7 @@
   table { width:100%; border-collapse:collapse; }
   th, td { padding:13px 10px; border-bottom:1px solid var(--soft); text-align:left; vertical-align:middle; }
   th { font-size:12px; letter-spacing:.12em; font-weight:500; color:var(--sub); border-bottom:1px solid var(--line); }
+  tr.current td { background:var(--tint); }
   .muted { color:var(--sub); font-size:13px; }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
   .msg.err { border-color:#8b0000; color:#8b0000; }
@@ -84,6 +87,7 @@
   .status-line { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:22px; }
   .status-line .muted { font-size:12px; }
   .field { margin-bottom:22px; }
+  .section-h { font-size:16px; font-weight:500; margin:40px 0 12px; }
   .detail { margin-top:30px; border-top:1px solid var(--line); padding-top:22px; }
   .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
   .box { white-space:pre-wrap; border:1px solid var(--soft); padding:12px 14px; min-height:44px; background:#fff; }
@@ -116,7 +120,8 @@
   .modal .foot { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
 
   @media (max-width:720px) {
-    header.top { padding:12px 16px; }
+    header.top { padding:10px 16px; }
+    .brand img { height:28px; }
     main { padding:28px 16px 70px; }
     .card { padding:22px; }
     th, td { padding:10px 6px; font-size:13px; }
@@ -135,7 +140,9 @@
 <!-- ログイン -->
 <div id="login" class="hidden">
   <div class="login-wrap">
-    <div class="logo">日本理容<small>WEEKLY REPORT</small></div>
+    <a class="brand" href="https://nihonriyou.com/" target="_blank" rel="noopener">
+      <img src="logo.svg" alt="日本理容" onerror="brandFallback(this)">
+    </a>
     <h1>ログイン</h1>
     <span class="en">Sign in</span>
     <div id="loginMsg"></div>
@@ -154,7 +161,9 @@
 <!-- アプリ本体 -->
 <div id="app" class="hidden">
   <header class="top">
-    <div class="logo">日本理容<small>WEEKLY REPORT</small></div>
+    <a class="brand" href="https://nihonriyou.com/" target="_blank" rel="noopener">
+      <img src="logo.svg" alt="日本理容" onerror="brandFallback(this)">
+    </a>
     <div>
       <span class="who" id="whoami"></span>
       <button class="link" id="logoutBtn">ログアウト</button>
@@ -162,9 +171,9 @@
   </header>
 
   <main>
-    <!-- N2：週報提出 -->
+    <!-- N2：週報 -->
     <section id="view-n2" class="hidden">
-      <div class="title"><h2>今週の週報</h2><span class="en">My Report</span></div>
+      <div class="title"><h2>週報</h2><span class="en">My Report</span></div>
       <div class="row">
         <div>
           <label class="lb" for="n2Week">週（月曜日）</label>
@@ -184,6 +193,13 @@
           <button class="btn solid" id="n2Submit">提出する</button>
         </div>
       </div>
+
+      <h3 class="section-h">提出履歴</h3>
+      <div id="historyMsg"></div>
+      <table>
+        <thead><tr><th>週（月曜日）</th><th>状態</th><th>提出日時</th><th></th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
     </section>
 
     <!-- N1：週報確認・アカウント管理 -->
@@ -259,6 +275,13 @@ const val = id => $(id).value;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const tag = status => `<span class="tag ${STATUS_TAG[status] || 'none'}">${esc(status)}</span>`;
 
+// ロゴ画像が無い場合は文字のロゴを表示
+function brandFallback(img) {
+  const a = img.parentElement;
+  img.remove();
+  a.insertAdjacentHTML('beforeend', '<span class="logo-text">日本理容<small>WEEKLY REPORT</small></span>');
+}
+
 function showMsg(el, text, ok = false) {
   el.innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>` : '';
 }
@@ -330,12 +353,16 @@ function sessionEnded() {
 function enterApp() {
   $('login').classList.add('hidden');
   $('app').classList.remove('hidden');
-  $('whoami').textContent = `${me.name}（${ROLE_LABEL[me.role] || me.role}）`;
+  renderWhoami();
   $('view-n1').classList.toggle('hidden', me.role !== 'N1');
   $('view-n2').classList.toggle('hidden', me.role !== 'N2');
   setDefaultWeeks();
   if (me.role === 'N1') switchTab('reports');
   else loadMyReport();
+}
+
+function renderWhoami() {
+  $('whoami').textContent = `${me.name}（${me.user_id} / ${ROLE_LABEL[me.role] || me.role}）`;
 }
 
 async function init() {
@@ -397,13 +424,14 @@ async function loadMyReport() {
   showMsg($('n2Msg'), '');
   try {
     const data = await api('getMyReport', { week_start: week }, '週報を読み込んでいます');
-    fillForm(data.report);
+    fillForm(data.report, week);
+    loadHistory();
   } catch (e) {
     showMsg($('n2Msg'), e.message);
   }
 }
 
-function fillForm(r) {
+function fillForm(r, week) {
   ['actual', 'plan', 'issues', 'reflection'].forEach(k => { $('f_' + k).value = r ? (r[k] ?? '') : ''; });
   const locked = !!(r && r.status === '評価済');
   ['f_actual', 'f_plan', 'f_issues', 'f_reflection'].forEach(id => { $(id).disabled = locked; });
@@ -417,6 +445,7 @@ function fillForm(r) {
     ${r && r.updated_at ? `<span class="muted">最終更新：${esc(r.updated_at)}</span>` : ''}
     ${locked ? '<span class="muted">評価済みのため編集できません</span>' : ''}`;
   $('n2Submit').textContent = status === '提出済' ? '内容を更新する' : '提出する';
+  $('n2Week').dataset.loaded = week || '';
 }
 
 async function saveMyReport(submit) {
@@ -431,10 +460,33 @@ async function saveMyReport(submit) {
   };
   try {
     const r = await api('saveMyReport', payload, submit ? '提出しています' : '下書きを保存しています');
-    fillForm(r);
+    fillForm(r, payload.week_start);
     showMsg($('n2Msg'), submit ? '提出しました' : '下書きを保存しました', true);
+    loadHistory();
   } catch (e) {
     showMsg($('n2Msg'), e.message);
+  }
+}
+
+async function loadHistory() {
+  const body = $('historyBody');
+  const current = mondayOf($('n2Week').value);
+  try {
+    const rows = await api('listMyReports', {}, '提出履歴を読み込んでいます');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="4" class="muted">まだ週報がありません</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map((r, i) => `
+      <tr class="${r.week_start === current ? 'current' : ''}">
+        <td>${esc(r.week_start)}</td>
+        <td>${tag(r.status)}</td>
+        <td class="muted">${esc(r.submitted_at)}</td>
+        <td><button class="btn sm" data-week="${esc(r.week_start)}">開く</button></td>
+      </tr>`).join('');
+  } catch (e) {
+    body.innerHTML = '';
+    showMsg($('historyMsg'), e.message);
   }
 }
 
@@ -532,13 +584,15 @@ function openModal(mode, target) {
         </select></div>
       <div class="field"><label class="lb" for="f_password">初期パスワード（8文字以上）</label><input id="f_password" type="password"></div>`;
   } else if (mode === 'edit') {
+    const self = target.user_id === me.user_id;
     body.innerHTML = `
-      <div class="field"><label class="lb">ID</label><div class="muted">${esc(target.user_id)}</div></div>
+      <div class="field"><label class="lb" for="f_user_id">ID（半角英数字・._-、3〜32文字）</label><input id="f_user_id" value="${esc(target.user_id)}"></div>
       <div class="field"><label class="lb" for="f_name">氏名</label><input id="f_name" value="${esc(target.name)}"></div>
       <div class="field"><label class="lb" for="f_role">権限</label>
-        <select id="f_role" ${target.user_id === me.user_id ? 'disabled' : ''}>
+        <select id="f_role" ${self ? 'disabled' : ''}>
           ${['N1', 'N2', 'N3'].map(r => `<option value="${r}" ${r === target.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
-        </select></div>`;
+        </select></div>
+      ${self ? '<p class="muted">ご自身の権限は変更できません。</p>' : ''}`;
   } else if (mode === 'reset') {
     body.innerHTML = `
       <div class="field"><label class="lb">${esc(target.user_id)}（${esc(target.name)}）</label></div>
@@ -562,9 +616,15 @@ async function saveModal() {
         password: val('f_password')
       }, '登録しています');
     } else if (modalMode === 'edit') {
+      const newId = val('f_user_id').trim();
       const payload = { user_id: modalTarget.user_id, name: val('f_name').trim() };
+      if (newId !== modalTarget.user_id) payload.new_user_id = newId;
       if (modalTarget.user_id !== me.user_id) payload.role = val('f_role');
-      await api('updateUser', payload, '保存しています');
+      const updated = await api('updateUser', payload, '保存しています');
+      if (modalTarget.user_id === me.user_id) {
+        me = { ...me, user_id: updated.user_id, name: updated.name };
+        renderWhoami();
+      }
     } else if (modalMode === 'reset') {
       await api('resetPassword', { user_id: modalTarget.user_id, password: val('f_password') }, '再設定しています');
     }
@@ -598,6 +658,10 @@ $('n2This').addEventListener('click', () => { $('n2Week').value = mondayOf(new D
 $('n2Week').addEventListener('change', loadMyReport);
 $('n2Draft').addEventListener('click', () => saveMyReport(false));
 $('n2Submit').addEventListener('click', () => saveMyReport(true));
+$('historyBody').addEventListener('click', e => {
+  const w = e.target.dataset.week;
+  if (w) { $('n2Week').value = w; loadMyReport(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+});
 
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 $('weekPick').addEventListener('change', loadReports);
