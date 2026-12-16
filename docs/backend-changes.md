@@ -1,0 +1,56 @@
+# バックエンド（Apps Script）に必要な変更
+
+フロントエンド（`index.html`）は、以下の項目とアクションを前提に動作します。Apps Script 側に反映するまで、次の機能は保存・表示されません。
+
+## 1. 週報（saveMyReport / getMyReport / listWeeklyReports）
+
+週報に次の文字列項目を追加し、保存・返却してください。
+
+| 項目 | 内容 |
+| --- | --- |
+| `next_goal` | 翌週の目標 |
+| `decision_needed` | 要判断事項（管理者に決めてほしいこと） |
+| `review_result` | 前週の目標の結果 |
+| `review_reason` | 未達の理由（未達の場合） |
+| `review_improvement` | 改善策 |
+| `review_learning` | 学び |
+
+- `saveMyReport` は上の項目を受け取り、保存してください。
+- `getMyReport` は `{ report: {...} }` の形で、上の項目を含めて返してください。週報がない場合は `report: null` を返してください。
+- `listWeeklyReports` の各行の `report` にも上の項目を含めてください。
+
+## 2. 管理者の回答（新規: saveAdminReply）
+
+N1だけが呼べるアクションです。
+
+リクエスト（`payload`）:
+
+```json
+{
+  "action": "saveAdminReply",
+  "token": "...",
+  "user_id": "inoue",
+  "week_start": "2026-12-14",
+  "reply": "回答本文",
+  "promise": "次回までの約束"
+}
+```
+
+- 権限がN1でない場合は `forbidden` を返してください。
+- 同じ `user_id` と `week_start` の回答は上書きしてください。
+- 成功時は `{ ok: true, data: { user_id, week_start, reply, promise } }` を返してください。
+
+## 3. listWeeklyReports の追加項目
+
+各行に次の2つを追加してください。
+
+| 項目 | 内容 |
+| --- | --- |
+| `reply` | その週の回答。`{ text, promise }`。回答がなければ `null` |
+| `last_promise` | 対象週より前で、最も新しい回答の `promise`。なければ `null` |
+
+`last_promise` は、同じ `user_id` の過去の回答から、`week_start` が対象週より前で最新のものを使ってください。
+
+## 4. 既存の項目
+
+`plan` には、来週7日分の予定を JSON 配列（月〜日、7要素）の文字列として保存しています。この形式は変わりません。

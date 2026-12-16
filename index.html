@@ -192,6 +192,16 @@
         <div class="field"><label class="lb">来週の予定（7日間）</label><div id="planDays"></div></div>
         <div class="field"><label class="lb" for="f_issues">課題</label><textarea id="f_issues"></textarea></div>
         <div class="field"><label class="lb" for="f_reflection">所感</label><textarea id="f_reflection"></textarea></div>
+        <div class="field"><label class="lb" for="f_next_goal">翌週の目標</label><textarea id="f_next_goal"></textarea></div>
+        <div class="field"><label class="lb" for="f_decision_needed">要判断事項（管理者に決めてほしいこと）</label><textarea id="f_decision_needed"></textarea></div>
+        <div class="field">
+          <label class="lb">前週に立てた目標</label>
+          <div class="box" id="prevGoal"></div>
+        </div>
+        <div class="field"><label class="lb" for="f_review_result">結果</label><textarea id="f_review_result"></textarea></div>
+        <div class="field"><label class="lb" for="f_review_reason">未達の理由（未達の場合）</label><textarea id="f_review_reason"></textarea></div>
+        <div class="field"><label class="lb" for="f_review_improvement">改善策</label><textarea id="f_review_improvement"></textarea></div>
+        <div class="field"><label class="lb" for="f_review_learning">学び</label><textarea id="f_review_learning"></textarea></div>
         <div class="row right">
           <button class="btn" id="n2Draft">下書き保存</button>
           <button class="btn solid" id="n2Submit">提出する</button>
@@ -222,10 +232,12 @@
           </div>
           <button class="btn sm" id="thisWeekBtn">今週</button>
           <button class="btn sm" id="reloadBtn">再読込</button>
+          <button class="btn sm" id="modeBtn">月次確認モード</button>
         </div>
+        <div id="monthlyBanner"></div>
         <div id="reportsMsg"></div>
         <table>
-          <thead><tr><th>氏名</th><th>ID</th><th>提出状況</th><th>提出日時</th><th></th></tr></thead>
+          <thead><tr><th>氏名</th><th>ID</th><th>提出状況</th><th>要判断</th><th>前回の約束</th><th>提出日時</th><th></th></tr></thead>
           <tbody id="reportsBody"></tbody>
         </table>
         <div id="reportDetail" class="detail hidden"></div>
@@ -452,6 +464,21 @@ function readPlanDays() {
   return Array.from({ length: 7 }, (_, i) => val('f_plan_' + i));
 }
 
+// N2の文章項目（保存・読込で共通）
+const N2_TEXT_FIELDS = ['actual', 'issues', 'reflection', 'next_goal', 'decision_needed',
+  'review_result', 'review_reason', 'review_improvement', 'review_learning'];
+
+// 前週の週報に書いた「翌週の目標」を表示する
+async function loadPrevGoal(week) {
+  $('prevGoal').textContent = '読み込み中です';
+  try {
+    const data = await api('getMyReport', { week_start: addDays(week, -7) }, '前週の目標を読み込んでいます');
+    $('prevGoal').textContent = data.report && data.report.next_goal ? data.report.next_goal : '（前週の目標は未入力です）';
+  } catch (e) {
+    $('prevGoal').textContent = e.message;
+  }
+}
+
 // ===== N2：週報 =====
 async function loadMyReport() {
   const week = mondayOf($('n2Week').value);
@@ -460,6 +487,7 @@ async function loadMyReport() {
   try {
     const data = await api('getMyReport', { week_start: week }, '週報を読み込んでいます');
     fillForm(data.report, week);
+    loadPrevGoal(week);
     loadHistory();
   } catch (e) {
     showMsg($('n2Msg'), e.message);
@@ -467,10 +495,10 @@ async function loadMyReport() {
 }
 
 function fillForm(r, week) {
-  ['actual', 'issues', 'reflection'].forEach(k => { $('f_' + k).value = r ? (r[k] ?? '') : ''; });
+  N2_TEXT_FIELDS.forEach(k => { $('f_' + k).value = r ? (r[k] ?? '') : ''; });
   renderPlanDays(week, planValues(r ? r.plan : ''));
   const locked = !!(r && r.status === '評価済');
-  ['f_actual', 'f_issues', 'f_reflection'].forEach(id => { $(id).disabled = locked; });
+  N2_TEXT_FIELDS.forEach(k => { $('f_' + k).disabled = locked; });
   document.querySelectorAll('#planDays textarea').forEach(el => { el.disabled = locked; });
   $('n2Draft').disabled = locked;
   $('n2Submit').disabled = locked;
@@ -489,12 +517,10 @@ async function saveMyReport(submit) {
   if (submit && !confirm('この週の週報を提出します。提出後も内容は修正できます。よろしいですか？')) return;
   const payload = {
     week_start: mondayOf($('n2Week').value),
-    actual: val('f_actual'),
     plan: JSON.stringify(readPlanDays()),
-    issues: val('f_issues'),
-    reflection: val('f_reflection'),
     submit
   };
+  N2_TEXT_FIELDS.forEach(k => { payload[k] = val('f_' + k); });
   try {
     const r = await api('saveMyReport', payload, submit ? '提出しています' : '下書きを保存しています');
     fillForm(r, payload.week_start);
@@ -541,42 +567,98 @@ async function loadReports() {
   const body = $('reportsBody');
   $('reportDetail').classList.add('hidden');
   showMsg($('reportsMsg'), '');
-  body.innerHTML = `<tr><td colspan="5"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
+  body.innerHTML = `<tr><td colspan="7"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
     reportRows = await api('listWeeklyReports', { week_start: mondayOf($('weekPick').value) }, '週報を読み込んでいます');
     if (!reportRows.length) {
-      body.innerHTML = '<tr><td colspan="5" class="muted">従業員（N2）が登録されていません</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="muted">従業員（N2）が登録されていません</td></tr>';
+      $('monthlyBanner').innerHTML = '';
       return;
     }
-    body.innerHTML = reportRows.map((r, i) => `
+    // 月次確認モードでは、要判断事項のある人を先頭に並べる
+    const order = reportRows.map((r, i) => i);
+    if (reviewMode) order.sort((a, b) => Number(hasDecision(reportRows[b])) - Number(hasDecision(reportRows[a])) || a - b);
+    const pending = reportRows.filter(hasDecision).length;
+    $('monthlyBanner').innerHTML = reviewMode
+      ? `<div class="msg ok">要判断事項：${pending}件（上の行から優先して確認してください）</div>`
+      : '';
+    body.innerHTML = order.map(i => {
+      const r = reportRows[i];
+      return `
       <tr>
         <td>${esc(r.name)}</td>
         <td class="muted">${esc(r.user_id)}</td>
         <td>${tag(r.status)}</td>
+        <td>${hasDecision(r) ? '<span class="tag sub">要判断</span>' : ''}</td>
+        <td class="muted">${esc(r.last_promise || '')}</td>
         <td class="muted">${esc(r.report ? r.report.submitted_at : '')}</td>
         <td>${r.report ? `<button class="btn sm" data-view="${i}">内容を見る</button>` : ''}</td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
   } catch (e) {
     body.innerHTML = '';
     showMsg($('reportsMsg'), e.message);
   }
 }
 
+function hasDecision(r) {
+  return !!(r.report && r.report.decision_needed && r.report.decision_needed.trim());
+}
+
+// 1画面で、週報の内容・目標の振り返り・要判断事項・回答を確認できる
 function showReport(index) {
   const r = reportRows[index];
   if (!r || !r.report) return;
   const rep = r.report;
+  const reply = r.reply || {};
   const box = $('reportDetail');
+  const next = addDays(rep.week_start, 7);
+  const days = planValues(rep.plan).map((v, i) => `
+      <div class="plan-day"><div class="muted">${esc(dayLabel(addDays(next, i)))}</div><div class="box">${esc(v)}</div></div>`).join('');
   box.innerHTML = `
     <h3>${esc(r.name)} さんの週報（${esc(rep.week_start)} 週）</h3>
     <div class="field"><label class="lb">今週の実績</label><div class="box">${esc(rep.actual)}</div></div>
-    <div class="field"><label class="lb">来週の予定（7日間）</label>${planValues(rep.plan).map((v, i) => `
-      <div class="plan-day"><div class="muted">${esc(dayLabel(addDays(rep.week_start, 7 + i)))}</div><div class="box">${esc(v)}</div></div>`).join('')}</div>
+    <div class="field"><label class="lb">来週の予定（7日間）</label>${days}</div>
     <div class="field"><label class="lb">課題</label><div class="box">${esc(rep.issues)}</div></div>
     <div class="field"><label class="lb">所感</label><div class="box">${esc(rep.reflection)}</div></div>
-    <p class="muted">提出日時：${esc(rep.submitted_at)}　／　最終更新：${esc(rep.updated_at)}</p>`;
+    <div class="field"><label class="lb">翌週の目標</label><div class="box">${esc(rep.next_goal)}</div></div>
+    <div class="field"><label class="lb">前週の目標の振り返り</label><div class="box">結果：${esc(rep.review_result)}
+未達の理由：${esc(rep.review_reason)}
+改善策：${esc(rep.review_improvement)}
+学び：${esc(rep.review_learning)}</div></div>
+    <div class="field"><label class="lb">要判断事項</label><div class="box">${esc(rep.decision_needed)}</div></div>
+    <p class="muted">提出日時：${esc(rep.submitted_at)}　／　最終更新：${esc(rep.updated_at)}</p>
+
+    <h3 style="margin-top:28px">回答・約束</h3>
+    <p class="muted">前回の約束：${esc(r.last_promise || 'なし')}</p>
+    <div class="field"><label class="lb" for="adm_reply">回答</label><textarea id="adm_reply">${esc(reply.text || '')}</textarea></div>
+    <div class="field"><label class="lb" for="adm_promise">次回までの約束</label><textarea id="adm_promise">${esc(reply.promise || '')}</textarea></div>
+    <div class="row right"><button class="btn solid" id="saveReplyBtn">回答を保存</button></div>
+    <div id="replyMsg"></div>`;
   box.classList.remove('hidden');
+  $('saveReplyBtn').addEventListener('click', () => saveReply(index));
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function saveReply(index) {
+  const r = reportRows[index];
+  const reply = val('adm_reply');
+  const promise = val('adm_promise');
+  try {
+    await api('saveAdminReply', { user_id: r.user_id, week_start: r.report.week_start, reply, promise }, '回答を保存しています');
+    r.reply = { text: reply, promise };
+    showMsg($('replyMsg'), '回答を保存しました', true);
+  } catch (e) {
+    showMsg($('replyMsg'), e.message);
+  }
+}
+
+// 月次確認モードの切り替え
+let reviewMode = false;
+function toggleReviewMode() {
+  reviewMode = !reviewMode;
+  $('modeBtn').textContent = reviewMode ? '週次一覧に戻る' : '月次確認モード';
+  loadReports();
 }
 
 // ===== N1：アカウント管理 =====
@@ -703,6 +785,7 @@ document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('cl
 $('weekPick').addEventListener('change', loadReports);
 $('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
 $('reloadBtn').addEventListener('click', loadReports);
+$('modeBtn').addEventListener('click', toggleReviewMode);
 $('reloadUsersBtn').addEventListener('click', loadUsers);
 $('newUserBtn').addEventListener('click', () => openModal('create'));
 $('modalCancel').addEventListener('click', closeModal);
