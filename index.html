@@ -3,119 +3,239 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>日本理容 週報管理（N1）</title>
+<title>日本理容 週報管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Shippori+Mincho+B1:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --blue:#1f4e9c; --yellow:#f5c400; --line:#d6e0f0; --bg:#f7f9fc; --text:#1d2433; --muted:#6b7689; --danger:#c0392b; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
-  header { background:#fff; border-bottom:3px solid var(--yellow); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; }
-  header h1 { font-size:16px; margin:0; color:var(--blue); }
-  header .who { color:var(--muted); font-size:12px; }
-  nav { display:flex; gap:8px; padding:12px 20px 0; }
-  nav button { border:1px solid var(--line); background:#fff; padding:8px 16px; border-radius:6px 6px 0 0; cursor:pointer; color:var(--muted); }
-  nav button.active { background:var(--blue); color:#fff; border-color:var(--blue); }
-  main { padding:0 20px 40px; }
-  .panel { background:#fff; border:1px solid var(--line); border-radius:0 8px 8px 8px; padding:20px; }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
-  input, select, textarea { padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
-  textarea { width:100%; min-height:80px; }
-  button.primary { background:var(--blue); color:#fff; border:none; padding:9px 18px; border-radius:6px; cursor:pointer; }
-  button.ghost { background:#fff; color:var(--blue); border:1px solid var(--blue); padding:7px 14px; border-radius:6px; cursor:pointer; }
-  button.danger { background:#fff; color:var(--danger); border:1px solid var(--danger); padding:7px 14px; border-radius:6px; cursor:pointer; }
+  :root { --ink:#000; --sub:#5f5f5f; --line:#000; --soft:#dcdcdc; --tint:#f5f5f3; --r:3px; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body {
+    font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+    color:var(--ink); background:#fff; font-size:15px; line-height:1.8; letter-spacing:.02em;
+  }
+  .en { font-family:"Cormorant Garamond",serif; letter-spacing:.14em; text-transform:uppercase; }
+
+  /* ヘッダー */
+  header.top {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 36px; border-bottom:1px solid var(--line); background:#fff;
+    position:sticky; top:0; z-index:5;
+  }
+  .logo { font-weight:700; font-size:20px; letter-spacing:.08em; line-height:1.2; }
+  .logo small { display:block; font-family:"Cormorant Garamond",serif; font-size:11px; letter-spacing:.24em; color:var(--sub); font-weight:600; }
+  .who { font-size:13px; color:var(--sub); margin-right:6px; }
+  .link { background:none; border:0; color:var(--ink); text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; padding:0 0 0 12px; }
+
+  main { max-width:980px; margin:0 auto; padding:44px 24px 90px; }
+
+  /* 見出し */
+  .title { display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line); padding-bottom:10px; margin:0 0 28px; }
+  .title h2 { margin:0; font-size:22px; font-weight:500; }
+  .title .en { font-size:14px; color:var(--sub); font-weight:600; }
+
+  /* タブ */
+  nav.tabs { display:flex; gap:32px; margin-bottom:30px; border-bottom:1px solid var(--soft); }
+  nav.tabs button {
+    background:none; border:0; padding:10px 0; font:inherit; cursor:pointer; color:var(--sub);
+    border-bottom:2px solid transparent; margin-bottom:-1px; letter-spacing:.08em;
+  }
+  nav.tabs button.on { color:var(--ink); border-bottom-color:var(--ink); font-weight:500; }
+
+  /* 部品 */
+  .card { border:1px solid var(--line); padding:30px; }
+  .row { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:18px; }
+  .row.right { justify-content:flex-end; margin:0; }
+  label.lb { display:block; font-size:13px; font-weight:500; margin-bottom:6px; letter-spacing:.06em; }
+  input, select, textarea {
+    font:inherit; color:var(--ink); padding:9px 12px; border:1px solid var(--line);
+    border-radius:var(--r); background:#fff; width:100%;
+  }
+  input[type=date] { width:auto; }
+  textarea { min-height:120px; resize:vertical; line-height:1.7; }
+  input:focus, select:focus, textarea:focus { outline:2px solid #000; outline-offset:1px; }
+  input:disabled, textarea:disabled { background:var(--tint); color:var(--sub); }
+  .btn {
+    display:inline-block; font:inherit; font-size:14px; padding:10px 22px; border-radius:var(--r);
+    border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; letter-spacing:.08em;
+    transition:opacity .15s;
+  }
+  .btn.solid { background:#000; color:#fff; }
+  .btn.sm { padding:7px 14px; font-size:13px; }
+  .btn.danger { border-color:#8b0000; color:#8b0000; }
+  .btn:hover:not(:disabled) { opacity:.72; }
+  .btn:disabled { opacity:.35; cursor:not-allowed; }
+  .tag {
+    display:inline-block; font-size:12px; padding:2px 11px; border:1px solid var(--line);
+    border-radius:999px; letter-spacing:.06em; white-space:nowrap;
+  }
+  .tag.none { border-style:dashed; color:var(--sub); border-color:var(--sub); }
+  .tag.draft { color:var(--sub); border-color:var(--sub); }
+  .tag.sub { background:#000; color:#fff; }
+  .tag.eval { background:var(--tint); }
   table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { background:#eef3fb; font-weight:600; color:var(--blue); }
-  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; }
-  .s-none { background:#fdecea; color:var(--danger); }
-  .s-submitted { background:#fff6cc; color:#7a5d00; }
-  .s-evaluated { background:#e3f5e8; color:#1e7a3c; }
-  .s-draft { background:#eee; color:#555; }
-  .muted { color:var(--muted); }
-  .detail { margin-top:16px; border-top:2px solid var(--yellow); padding-top:14px; }
-  .detail h3 { margin:0 0 10px; color:var(--blue); font-size:15px; }
-  .field { margin-bottom:12px; }
-  .field label { display:block; font-weight:600; margin-bottom:4px; color:var(--blue); font-size:13px; }
-  .field div { white-space:pre-wrap; background:var(--bg); padding:10px; border-radius:6px; border:1px solid var(--line); min-height:38px; }
-  .msg { padding:10px 14px; border-radius:6px; margin-bottom:12px; }
-  .msg.err { background:#fdecea; color:var(--danger); }
-  .msg.ok { background:#e3f5e8; color:#1e7a3c; }
+  th, td { padding:13px 10px; border-bottom:1px solid var(--soft); text-align:left; vertical-align:middle; }
+  th { font-size:12px; letter-spacing:.12em; font-weight:500; color:var(--sub); border-bottom:1px solid var(--line); }
+  .muted { color:var(--sub); font-size:13px; }
+  .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
+  .msg.err { border-color:#8b0000; color:#8b0000; }
+  .msg.ok { background:var(--tint); }
+  .status-line { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:22px; }
+  .status-line .muted { font-size:12px; }
+  .field { margin-bottom:22px; }
+  .detail { margin-top:30px; border-top:1px solid var(--line); padding-top:22px; }
+  .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
+  .box { white-space:pre-wrap; border:1px solid var(--soft); padding:12px 14px; min-height:44px; background:#fff; }
   .hidden { display:none !important; }
-  #login { max-width:360px; margin:60px auto; }
-  #login .panel { border-radius:8px; }
-  #login h2 { color:var(--blue); margin-top:0; font-size:17px; }
-  #login .field input { width:100%; }
-  #login .field { display:block; }
-  .modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; padding:20px; }
-  .modal .panel { width:min(460px,100%); }
+
+  /* ログイン */
+  .login-wrap { max-width:400px; margin:90px auto; padding:0 22px; }
+  .login-wrap h1 { font-size:24px; font-weight:500; margin:34px 0 4px; }
+  .login-wrap .en { font-size:13px; color:var(--sub); display:block; margin-bottom:26px; }
+
+  /* ローディング */
+  #loading {
+    position:fixed; inset:0; background:rgba(255,255,255,.94); z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  }
+  #loading.hidden { display:none; }
+  .spinner {
+    width:44px; height:44px; border:2px solid #d9d9d9; border-top-color:#000;
+    border-radius:50%; animation:spin .9s linear infinite;
+  }
+  .spinner.small { width:16px; height:16px; border-width:2px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-en { font-family:"Cormorant Garamond",serif; letter-spacing:.24em; font-size:13px; color:var(--sub); }
+  .loading-text { font-size:14px; color:var(--sub); }
+  .loading-row { display:flex; align-items:center; gap:10px; color:var(--sub); font-size:14px; padding:20px 0; }
+
+  /* モーダル */
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .modal .card { background:#fff; width:min(520px,100%); max-height:90vh; overflow:auto; }
+  .modal .foot { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
+
+  @media (max-width:720px) {
+    header.top { padding:12px 16px; }
+    main { padding:28px 16px 70px; }
+    .card { padding:22px; }
+    th, td { padding:10px 6px; font-size:13px; }
+  }
 </style>
 </head>
 <body>
 
+<!-- ローディング -->
+<div id="loading" class="hidden">
+  <div class="spinner"></div>
+  <div class="loading-en">LOADING</div>
+  <div class="loading-text" id="loadingText">読み込み中です</div>
+</div>
+
 <!-- ログイン -->
 <div id="login" class="hidden">
-  <div class="panel">
-    <h2>ログイン</h2>
+  <div class="login-wrap">
+    <div class="logo">日本理容<small>WEEKLY REPORT</small></div>
+    <h1>ログイン</h1>
+    <span class="en">Sign in</span>
     <div id="loginMsg"></div>
-    <div class="field"><label>ID</label><input id="loginId" autocomplete="username"></div>
-    <div class="field"><label>パスワード</label><input id="loginPw" type="password" autocomplete="current-password"></div>
-    <button class="primary" id="loginBtn" style="width:100%">ログイン</button>
+    <div class="field">
+      <label class="lb" for="loginId">ID</label>
+      <input id="loginId" autocomplete="username">
+    </div>
+    <div class="field">
+      <label class="lb" for="loginPw">パスワード</label>
+      <input id="loginPw" type="password" autocomplete="current-password">
+    </div>
+    <button class="btn solid" id="loginBtn" style="width:100%">ログイン</button>
   </div>
 </div>
 
-<!-- メイン -->
+<!-- アプリ本体 -->
 <div id="app" class="hidden">
-  <header>
-    <h1>日本理容 週報管理（N1）</h1>
+  <header class="top">
+    <div class="logo">日本理容<small>WEEKLY REPORT</small></div>
     <div>
       <span class="who" id="whoami"></span>
-      <button class="ghost" id="logoutBtn" style="margin-left:10px">ログアウト</button>
+      <button class="link" id="logoutBtn">ログアウト</button>
     </div>
   </header>
-  <nav>
-    <button class="active" data-tab="reports">週報確認</button>
-    <button data-tab="accounts">アカウント管理</button>
-  </nav>
+
   <main>
-    <!-- 週報確認 -->
-    <section id="tab-reports" class="panel">
+    <!-- N2：週報提出 -->
+    <section id="view-n2" class="hidden">
+      <div class="title"><h2>今週の週報</h2><span class="en">My Report</span></div>
       <div class="row">
-        <label>週（月曜日）</label>
-        <input type="date" id="weekPick">
-        <button class="ghost" id="thisWeekBtn">今週</button>
-        <button class="ghost" id="reloadBtn">再読込</button>
+        <div>
+          <label class="lb" for="n2Week">週（月曜日）</label>
+          <input type="date" id="n2Week">
+        </div>
+        <button class="btn sm" id="n2This">今週</button>
       </div>
-      <div id="reportsMsg"></div>
-      <table>
-        <thead><tr><th>氏名</th><th>ID</th><th>提出状況</th><th>提出日時</th><th></th></tr></thead>
-        <tbody id="reportsBody"></tbody>
-      </table>
-      <div id="reportDetail" class="detail hidden"></div>
+      <div class="status-line" id="n2Status"></div>
+      <div id="n2Msg"></div>
+      <div class="card">
+        <div class="field"><label class="lb" for="f_actual">今週の実績</label><textarea id="f_actual"></textarea></div>
+        <div class="field"><label class="lb" for="f_plan">来週の予定</label><textarea id="f_plan"></textarea></div>
+        <div class="field"><label class="lb" for="f_issues">課題</label><textarea id="f_issues"></textarea></div>
+        <div class="field"><label class="lb" for="f_reflection">所感</label><textarea id="f_reflection"></textarea></div>
+        <div class="row right">
+          <button class="btn" id="n2Draft">下書き保存</button>
+          <button class="btn solid" id="n2Submit">提出する</button>
+        </div>
+      </div>
     </section>
 
-    <!-- アカウント管理 -->
-    <section id="tab-accounts" class="panel hidden">
-      <div class="row">
-        <button class="primary" id="newUserBtn">＋ 新規アカウント</button>
-        <button class="ghost" id="reloadUsersBtn">再読込</button>
+    <!-- N1：週報確認・アカウント管理 -->
+    <section id="view-n1" class="hidden">
+      <nav class="tabs">
+        <button class="on" data-tab="reports">週報確認</button>
+        <button data-tab="accounts">アカウント管理</button>
+      </nav>
+
+      <div id="tab-reports">
+        <div class="title"><h2>週報確認</h2><span class="en">Reports</span></div>
+        <div class="row">
+          <div>
+            <label class="lb" for="weekPick">週（月曜日）</label>
+            <input type="date" id="weekPick">
+          </div>
+          <button class="btn sm" id="thisWeekBtn">今週</button>
+          <button class="btn sm" id="reloadBtn">再読込</button>
+        </div>
+        <div id="reportsMsg"></div>
+        <table>
+          <thead><tr><th>氏名</th><th>ID</th><th>提出状況</th><th>提出日時</th><th></th></tr></thead>
+          <tbody id="reportsBody"></tbody>
+        </table>
+        <div id="reportDetail" class="detail hidden"></div>
       </div>
-      <div id="accountsMsg"></div>
-      <table>
-        <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>状態</th><th></th></tr></thead>
-        <tbody id="accountsBody"></tbody>
-      </table>
+
+      <div id="tab-accounts" class="hidden">
+        <div class="title"><h2>アカウント管理</h2><span class="en">Accounts</span></div>
+        <div class="row">
+          <button class="btn solid sm" id="newUserBtn">新規アカウント</button>
+          <button class="btn sm" id="reloadUsersBtn">再読込</button>
+        </div>
+        <div id="accountsMsg"></div>
+        <table>
+          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>状態</th><th></th></tr></thead>
+          <tbody id="accountsBody"></tbody>
+        </table>
+      </div>
     </section>
   </main>
 </div>
 
-<!-- モーダル（新規・編集・パスワード再設定） -->
+<!-- モーダル -->
 <div id="modal" class="modal hidden">
-  <div class="panel">
-    <h3 id="modalTitle" style="margin-top:0;color:var(--blue)"></h3>
+  <div class="card">
+    <h3 id="modalTitle" style="margin:0 0 16px;font-size:18px;font-weight:500"></h3>
     <div id="modalMsg"></div>
     <div id="modalBody"></div>
-    <div class="row" style="justify-content:flex-end;margin-top:14px">
-      <button class="ghost" id="modalCancel">閉じる</button>
-      <button class="primary" id="modalSave">保存</button>
+    <div class="foot">
+      <button class="btn" id="modalCancel">閉じる</button>
+      <button class="btn solid" id="modalSave">保存</button>
     </div>
   </div>
 </div>
@@ -124,29 +244,34 @@
 // ===== 設定 =====
 const API_URL = 'https://script.google.com/macros/s/AKfycbxLteAW3XOEQEdxYKpTJqf8mVUYp0qNXRNj9e2oChtNJkDcHxrt3xwNK6E0zqTS6_BY/exec';
 const TOKEN_KEY = 'nr_weekly_token';
-const ROLE_LABEL = { N1: 'N1（管理者）', N2: 'N2（従業員）', N3: 'N3' };
-const STATUS_CLASS = { '未提出': 's-none', '下書き': 's-draft', '提出済': 's-submitted', '評価済': 's-evaluated' };
+const ROLE_LABEL = { N1: '管理者', N2: '従業員', N3: 'N3' };
+const STATUS_TAG = { '未提出': 'none', '下書き': 'draft', '提出済': 'sub', '評価済': 'eval' };
 
 let me = null;
-let modalMode = null;      // 'create' | 'edit' | 'reset'
+let reportRows = [];
+let userRows = [];
+let modalMode = null;
 let modalTarget = null;
+let busyCount = 0;
 
-// ===== API =====
-async function api(action, payload = {}) {
-  const token = localStorage.getItem(TOKEN_KEY) || '';
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // プリフライト回避
-    body: JSON.stringify({ action, token, ...payload })
-  });
-  const json = await res.json();
-  if (!json.ok) {
-    if (json.error === 'unauthorized') { logout(true); }
-    throw new Error(errorText(json.error));
-  }
-  return json.data;
+const $ = id => document.getElementById(id);
+const val = id => $(id).value;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const tag = status => `<span class="tag ${STATUS_TAG[status] || 'none'}">${esc(status)}</span>`;
+
+function showMsg(el, text, ok = false) {
+  el.innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>` : '';
 }
 
+// ===== ローディング =====
+function busy(delta, text) {
+  busyCount = Math.max(0, busyCount + delta);
+  if (busyCount > 0 && text) $('loadingText').textContent = text;
+  if (busyCount === 0) $('loadingText').textContent = '読み込み中です';
+  $('loading').classList.toggle('hidden', busyCount === 0);
+}
+
+// ===== 通信 =====
 function errorText(code) {
   const map = {
     invalid_credentials: 'IDまたはパスワードが違います',
@@ -159,117 +284,192 @@ function errorText(code) {
     password_too_short: 'パスワードは8文字以上にしてください',
     cannot_disable_self: '自分自身は無効化できません',
     cannot_change_own_role: '自分の権限は変更できません',
+    already_evaluated: '評価済みの週報は変更できません',
+    invalid_week: '週は月曜日を選んでください',
     not_found: '対象が見つかりません'
   };
   return map[code] || ('エラー: ' + code);
 }
 
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-}
-function showMsg(el, text, ok = false) {
-  el.innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>` : '';
+async function api(action, payload = {}, text = '読み込み中です') {
+  busy(1, text);
+  try {
+    const token = localStorage.getItem(TOKEN_KEY) || '';
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token, ...payload })
+    });
+    const json = await res.json();
+    if (!json.ok) {
+      if (json.error === 'unauthorized' && action !== 'login') sessionEnded();
+      throw new Error(errorText(json.error));
+    }
+    return json.data;
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error('通信できませんでした。接続を確認して、もう一度お試しください');
+    throw e;
+  } finally {
+    busy(-1);
+  }
 }
 
-// ===== 起動・ログイン =====
+// ===== 画面切り替え =====
 function showLogin() {
-  document.getElementById('app').classList.add('hidden');
-  document.getElementById('login').classList.remove('hidden');
+  $('app').classList.add('hidden');
+  $('login').classList.remove('hidden');
 }
-function showApp() {
-  document.getElementById('login').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
-  document.getElementById('whoami').textContent = `${me.name}（${me.user_id} / ${ROLE_LABEL[me.role] || me.role}）`;
+
+function sessionEnded() {
+  localStorage.removeItem(TOKEN_KEY);
+  me = null;
+  showLogin();
+  showMsg($('loginMsg'), errorText('unauthorized'));
+}
+
+function enterApp() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('whoami').textContent = `${me.name}（${ROLE_LABEL[me.role] || me.role}）`;
+  $('view-n1').classList.toggle('hidden', me.role !== 'N1');
+  $('view-n2').classList.toggle('hidden', me.role !== 'N2');
+  setDefaultWeeks();
+  if (me.role === 'N1') switchTab('reports');
+  else loadMyReport();
 }
 
 async function init() {
-  setDefaultWeek();
   if (!localStorage.getItem(TOKEN_KEY)) return showLogin();
   try {
     me = await api('me');
-    if (me.role !== 'N1') throw new Error('forbidden');
-    showApp();
-    switchTab('reports');
+    enterApp();
   } catch (e) {
     localStorage.removeItem(TOKEN_KEY);
     showLogin();
-    showMsg(document.getElementById('loginMsg'), e.message);
   }
 }
 
 async function login() {
-  const id = document.getElementById('loginId').value.trim();
-  const pw = document.getElementById('loginPw').value;
-  const msg = document.getElementById('loginMsg');
+  const id = val('loginId').trim();
+  const pw = val('loginPw');
+  const msg = $('loginMsg');
   if (!id || !pw) return showMsg(msg, 'IDとパスワードを入力してください');
   try {
-    const data = await api('login', { user_id: id, password: pw });
-    if (data.user.role !== 'N1') return showMsg(msg, 'このページはN1（管理者）専用です');
+    const data = await api('login', { user_id: id, password: pw }, 'ログインしています');
+    if (!['N1', 'N2'].includes(data.user.role)) return showMsg(msg, 'このアカウントの画面は準備中です');
     localStorage.setItem(TOKEN_KEY, data.token);
     me = data.user;
-    document.getElementById('loginPw').value = '';
+    $('loginPw').value = '';
     showMsg(msg, '');
-    showApp();
-    switchTab('reports');
+    enterApp();
   } catch (e) {
     showMsg(msg, e.message);
   }
 }
 
-function logout(silent) {
-  const token = localStorage.getItem(TOKEN_KEY);
+async function logout() {
+  try { await api('logout', {}, 'ログアウトしています'); } catch (e) {}
   localStorage.removeItem(TOKEN_KEY);
   me = null;
-  if (token && !silent) { api('logout').catch(() => {}); }
   showLogin();
-  if (silent) showMsg(document.getElementById('loginMsg'), errorText('unauthorized'));
 }
 
-// ===== タブ =====
+// ===== 日付（ローカル時刻で計算） =====
+function ymd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function mondayOf(input) {
+  const d = input ? new Date(typeof input === 'string' ? input + 'T00:00:00' : input) : new Date();
+  const day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day);
+  return ymd(d);
+}
+function setDefaultWeeks() {
+  const w = mondayOf(new Date());
+  $('weekPick').value = w;
+  $('n2Week').value = w;
+}
+
+// ===== N2：週報 =====
+async function loadMyReport() {
+  const week = mondayOf($('n2Week').value);
+  $('n2Week').value = week;
+  showMsg($('n2Msg'), '');
+  try {
+    const data = await api('getMyReport', { week_start: week }, '週報を読み込んでいます');
+    fillForm(data.report);
+  } catch (e) {
+    showMsg($('n2Msg'), e.message);
+  }
+}
+
+function fillForm(r) {
+  ['actual', 'plan', 'issues', 'reflection'].forEach(k => { $('f_' + k).value = r ? (r[k] ?? '') : ''; });
+  const locked = !!(r && r.status === '評価済');
+  ['f_actual', 'f_plan', 'f_issues', 'f_reflection'].forEach(id => { $(id).disabled = locked; });
+  $('n2Draft').disabled = locked;
+  $('n2Submit').disabled = locked;
+
+  const status = r ? r.status : '未提出';
+  $('n2Status').innerHTML = `
+    ${tag(status)}
+    ${r && r.submitted_at ? `<span class="muted">提出日時：${esc(r.submitted_at)}</span>` : ''}
+    ${r && r.updated_at ? `<span class="muted">最終更新：${esc(r.updated_at)}</span>` : ''}
+    ${locked ? '<span class="muted">評価済みのため編集できません</span>' : ''}`;
+  $('n2Submit').textContent = status === '提出済' ? '内容を更新する' : '提出する';
+}
+
+async function saveMyReport(submit) {
+  if (submit && !confirm('この週の週報を提出します。提出後も内容は修正できます。よろしいですか？')) return;
+  const payload = {
+    week_start: mondayOf($('n2Week').value),
+    actual: val('f_actual'),
+    plan: val('f_plan'),
+    issues: val('f_issues'),
+    reflection: val('f_reflection'),
+    submit
+  };
+  try {
+    const r = await api('saveMyReport', payload, submit ? '提出しています' : '下書きを保存しています');
+    fillForm(r);
+    showMsg($('n2Msg'), submit ? '提出しました' : '下書きを保存しました', true);
+  } catch (e) {
+    showMsg($('n2Msg'), e.message);
+  }
+}
+
+// ===== N1：タブ =====
 function switchTab(name) {
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  document.getElementById('tab-reports').classList.toggle('hidden', name !== 'reports');
-  document.getElementById('tab-accounts').classList.toggle('hidden', name !== 'accounts');
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  $('tab-reports').classList.toggle('hidden', name !== 'reports');
+  $('tab-accounts').classList.toggle('hidden', name !== 'accounts');
   if (name === 'reports') loadReports();
   if (name === 'accounts') loadUsers();
 }
 
-// ===== 週報確認 =====
-function mondayOf(date) {
-  const d = new Date(date);
-  const day = (d.getDay() + 6) % 7;
-  d.setDate(d.getDate() - day);
-  return d.toISOString().slice(0, 10);
-}
-function setDefaultWeek() {
-  document.getElementById('weekPick').value = mondayOf(new Date());
-}
-function weekValue() {
-  const v = document.getElementById('weekPick').value;
-  return v ? mondayOf(v) : mondayOf(new Date());
-}
-
-let reportRows = [];
+// ===== N1：週報確認 =====
 async function loadReports() {
-  const msg = document.getElementById('reportsMsg');
-  const body = document.getElementById('reportsBody');
-  document.getElementById('reportDetail').classList.add('hidden');
-  body.innerHTML = '<tr><td colspan="5" class="muted">読み込み中…</td></tr>';
+  const body = $('reportsBody');
+  $('reportDetail').classList.add('hidden');
+  showMsg($('reportsMsg'), '');
+  body.innerHTML = `<tr><td colspan="5"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
-    reportRows = await api('listWeeklyReports', { week_start: weekValue() });
-    showMsg(msg, '');
-    if (!reportRows.length) { body.innerHTML = '<tr><td colspan="5" class="muted">N2の社員が登録されていません</td></tr>'; return; }
+    reportRows = await api('listWeeklyReports', { week_start: mondayOf($('weekPick').value) }, '週報を読み込んでいます');
+    if (!reportRows.length) {
+      body.innerHTML = '<tr><td colspan="5" class="muted">従業員（N2）が登録されていません</td></tr>';
+      return;
+    }
     body.innerHTML = reportRows.map((r, i) => `
       <tr>
         <td>${esc(r.name)}</td>
         <td class="muted">${esc(r.user_id)}</td>
-        <td><span class="badge ${STATUS_CLASS[r.status] || ''}">${esc(r.status)}</span></td>
+        <td>${tag(r.status)}</td>
         <td class="muted">${esc(r.report ? r.report.submitted_at : '')}</td>
-        <td>${r.report ? `<button class="ghost" data-view="${i}">内容を見る</button>` : ''}</td>
+        <td>${r.report ? `<button class="btn sm" data-view="${i}">内容を見る</button>` : ''}</td>
       </tr>`).join('');
   } catch (e) {
     body.innerHTML = '';
-    showMsg(msg, e.message);
+    showMsg($('reportsMsg'), e.message);
   }
 }
 
@@ -277,28 +477,25 @@ function showReport(index) {
   const r = reportRows[index];
   if (!r || !r.report) return;
   const rep = r.report;
-  const box = document.getElementById('reportDetail');
+  const box = $('reportDetail');
   box.innerHTML = `
     <h3>${esc(r.name)} さんの週報（${esc(rep.week_start)} 週）</h3>
-    <div class="field"><label>今週の実績</label><div>${esc(rep.actual)}</div></div>
-    <div class="field"><label>来週の予定</label><div>${esc(rep.plan)}</div></div>
-    <div class="field"><label>課題</label><div>${esc(rep.issues)}</div></div>
-    <div class="field"><label>所感</label><div>${esc(rep.reflection)}</div></div>
-    <p class="muted">提出日時：${esc(rep.submitted_at)}　／　最終更新：${esc(rep.updated_at)}</p>
-    <p class="muted">評価機能は次のフェーズで追加します。</p>`;
+    <div class="field"><label class="lb">今週の実績</label><div class="box">${esc(rep.actual)}</div></div>
+    <div class="field"><label class="lb">来週の予定</label><div class="box">${esc(rep.plan)}</div></div>
+    <div class="field"><label class="lb">課題</label><div class="box">${esc(rep.issues)}</div></div>
+    <div class="field"><label class="lb">所感</label><div class="box">${esc(rep.reflection)}</div></div>
+    <p class="muted">提出日時：${esc(rep.submitted_at)}　／　最終更新：${esc(rep.updated_at)}</p>`;
   box.classList.remove('hidden');
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// ===== アカウント管理 =====
-let userRows = [];
+// ===== N1：アカウント管理 =====
 async function loadUsers() {
-  const msg = document.getElementById('accountsMsg');
-  const body = document.getElementById('accountsBody');
-  body.innerHTML = '<tr><td colspan="5" class="muted">読み込み中…</td></tr>';
+  const body = $('accountsBody');
+  showMsg($('accountsMsg'), '');
+  body.innerHTML = `<tr><td colspan="5"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
-    userRows = await api('listUsers');
-    showMsg(msg, '');
+    userRows = await api('listUsers', {}, 'アカウントを読み込んでいます');
     body.innerHTML = userRows.map((u, i) => `
       <tr>
         <td>${esc(u.user_id)}</td>
@@ -306,81 +503,76 @@ async function loadUsers() {
         <td>${esc(ROLE_LABEL[u.role] || u.role)}</td>
         <td>${u.is_active ? '有効' : '<span class="muted">無効</span>'}</td>
         <td style="white-space:nowrap">
-          <button class="ghost" data-edit="${i}">編集</button>
-          <button class="ghost" data-reset="${i}">PW再設定</button>
-          ${u.user_id !== me.user_id ? `<button class="danger" data-toggle="${i}">${u.is_active ? '無効化' : '有効化'}</button>` : ''}
+          <button class="btn sm" data-edit="${i}">編集</button>
+          <button class="btn sm" data-reset="${i}">PW再設定</button>
+          ${u.user_id !== me.user_id ? `<button class="btn sm danger" data-toggle="${i}">${u.is_active ? '無効化' : '有効化'}</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) {
     body.innerHTML = '';
-    showMsg(msg, e.message);
+    showMsg($('accountsMsg'), e.message);
   }
 }
 
 function openModal(mode, target) {
   modalMode = mode;
   modalTarget = target || null;
-  const body = document.getElementById('modalBody');
-  document.getElementById('modalMsg').innerHTML = '';
-  const title = { create: '新規アカウント', edit: 'アカウント編集', reset: 'パスワード再設定' }[mode];
-  document.getElementById('modalTitle').textContent = title;
+  $('modalMsg').innerHTML = '';
+  $('modalTitle').textContent = { create: '新規アカウント', edit: 'アカウント編集', reset: 'パスワード再設定' }[mode];
+  const body = $('modalBody');
 
   if (mode === 'create') {
     body.innerHTML = `
-      <div class="field"><label>ID（半角英数字・._-、3〜32文字）</label><input id="f_user_id" style="width:100%"></div>
-      <div class="field"><label>氏名</label><input id="f_name" style="width:100%"></div>
-      <div class="field"><label>権限</label>
-        <select id="f_role" style="width:100%">
-          <option value="N2">N2（従業員：週報を提出）</option>
-          <option value="N1">N1（管理者：評価・アカウント管理）</option>
+      <div class="field"><label class="lb" for="f_user_id">ID（半角英数字・._-、3〜32文字）</label><input id="f_user_id"></div>
+      <div class="field"><label class="lb" for="f_name">氏名</label><input id="f_name"></div>
+      <div class="field"><label class="lb" for="f_role">権限</label>
+        <select id="f_role">
+          <option value="N2">従業員（N2：週報を提出）</option>
+          <option value="N1">管理者（N1：評価・アカウント管理）</option>
         </select></div>
-      <div class="field"><label>初期パスワード（8文字以上）</label><input id="f_password" type="password" style="width:100%"></div>`;
+      <div class="field"><label class="lb" for="f_password">初期パスワード（8文字以上）</label><input id="f_password" type="password"></div>`;
   } else if (mode === 'edit') {
     body.innerHTML = `
-      <div class="field"><label>ID</label><div>${esc(target.user_id)}</div></div>
-      <div class="field"><label>氏名</label><input id="f_name" value="${esc(target.name)}" style="width:100%"></div>
-      <div class="field"><label>権限</label>
-        <select id="f_role" style="width:100%" ${target.user_id === me.user_id ? 'disabled' : ''}>
-          ${['N1','N2','N3'].map(r => `<option value="${r}" ${r === target.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
+      <div class="field"><label class="lb">ID</label><div class="muted">${esc(target.user_id)}</div></div>
+      <div class="field"><label class="lb" for="f_name">氏名</label><input id="f_name" value="${esc(target.name)}"></div>
+      <div class="field"><label class="lb" for="f_role">権限</label>
+        <select id="f_role" ${target.user_id === me.user_id ? 'disabled' : ''}>
+          ${['N1', 'N2', 'N3'].map(r => `<option value="${r}" ${r === target.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
         </select></div>`;
   } else if (mode === 'reset') {
     body.innerHTML = `
-      <div class="field"><label>ID：${esc(target.user_id)}（${esc(target.name)}）</label></div>
-      <div class="field"><label>新しいパスワード（8文字以上）</label><input id="f_password" type="password" style="width:100%"></div>
-      <p class="muted">再設定後、このユーザーの既存ログインは無効になります。</p>`;
+      <div class="field"><label class="lb">${esc(target.user_id)}（${esc(target.name)}）</label></div>
+      <div class="field"><label class="lb" for="f_password">新しいパスワード（8文字以上）</label><input id="f_password" type="password"></div>
+      <p class="muted">再設定すると、このユーザーの既存のログインは無効になります。</p>`;
   }
-  document.getElementById('modal').classList.remove('hidden');
+  $('modal').classList.remove('hidden');
 }
 
 function closeModal() {
-  document.getElementById('modal').classList.add('hidden');
+  $('modal').classList.add('hidden');
 }
 
 async function saveModal() {
-  const msg = document.getElementById('modalMsg');
   try {
     if (modalMode === 'create') {
       await api('createUser', {
-        user_id: document.getElementById('f_user_id').value.trim(),
-        name: document.getElementById('f_name').value.trim(),
-        role: document.getElementById('f_role').value,
-        password: document.getElementById('f_password').value
-      });
+        user_id: val('f_user_id').trim(),
+        name: val('f_name').trim(),
+        role: val('f_role'),
+        password: val('f_password')
+      }, '登録しています');
     } else if (modalMode === 'edit') {
-      const payload = { user_id: modalTarget.user_id, name: document.getElementById('f_name').value.trim() };
-      if (modalTarget.user_id !== me.user_id) payload.role = document.getElementById('f_role').value;
-      await api('updateUser', payload);
+      const payload = { user_id: modalTarget.user_id, name: val('f_name').trim() };
+      if (modalTarget.user_id !== me.user_id) payload.role = val('f_role');
+      await api('updateUser', payload, '保存しています');
     } else if (modalMode === 'reset') {
-      await api('resetPassword', {
-        user_id: modalTarget.user_id,
-        password: document.getElementById('f_password').value
-      });
+      await api('resetPassword', { user_id: modalTarget.user_id, password: val('f_password') }, '再設定しています');
     }
     closeModal();
-    showMsg(document.getElementById('accountsMsg'), '保存しました', true);
+    showMsg($('accountsMsg'), '保存しました', true);
     loadUsers();
   } catch (e) {
-    showMsg(msg, e.message);
+    showMsg($('modalMsg'), e.message);
   }
 }
 
@@ -389,32 +581,38 @@ async function toggleActive(u) {
   const label = next ? '有効化' : '無効化';
   if (!confirm(`${u.name}（${u.user_id}）を${label}します。よろしいですか？`)) return;
   try {
-    await api('updateUser', { user_id: u.user_id, is_active: next });
-    showMsg(document.getElementById('accountsMsg'), `${label}しました`, true);
+    await api('updateUser', { user_id: u.user_id, is_active: next }, `${label}しています`);
+    showMsg($('accountsMsg'), `${label}しました`, true);
     loadUsers();
   } catch (e) {
-    showMsg(document.getElementById('accountsMsg'), e.message);
+    showMsg($('accountsMsg'), e.message);
   }
 }
 
 // ===== イベント =====
-document.getElementById('loginBtn').addEventListener('click', login);
-document.getElementById('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-document.getElementById('logoutBtn').addEventListener('click', () => logout(false));
-document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-document.getElementById('weekPick').addEventListener('change', loadReports);
-document.getElementById('thisWeekBtn').addEventListener('click', () => { setDefaultWeek(); loadReports(); });
-document.getElementById('reloadBtn').addEventListener('click', loadReports);
-document.getElementById('reloadUsersBtn').addEventListener('click', loadUsers);
-document.getElementById('newUserBtn').addEventListener('click', () => openModal('create'));
-document.getElementById('modalCancel').addEventListener('click', closeModal);
-document.getElementById('modalSave').addEventListener('click', saveModal);
+$('loginBtn').addEventListener('click', login);
+$('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('logoutBtn').addEventListener('click', logout);
 
-document.getElementById('reportsBody').addEventListener('click', e => {
+$('n2This').addEventListener('click', () => { $('n2Week').value = mondayOf(new Date()); loadMyReport(); });
+$('n2Week').addEventListener('change', loadMyReport);
+$('n2Draft').addEventListener('click', () => saveMyReport(false));
+$('n2Submit').addEventListener('click', () => saveMyReport(true));
+
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('weekPick').addEventListener('change', loadReports);
+$('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
+$('reloadBtn').addEventListener('click', loadReports);
+$('reloadUsersBtn').addEventListener('click', loadUsers);
+$('newUserBtn').addEventListener('click', () => openModal('create'));
+$('modalCancel').addEventListener('click', closeModal);
+$('modalSave').addEventListener('click', saveModal);
+
+$('reportsBody').addEventListener('click', e => {
   const i = e.target.dataset.view;
   if (i !== undefined) showReport(Number(i));
 });
-document.getElementById('accountsBody').addEventListener('click', e => {
+$('accountsBody').addEventListener('click', e => {
   const t = e.target;
   if (t.dataset.edit !== undefined) openModal('edit', userRows[Number(t.dataset.edit)]);
   if (t.dataset.reset !== undefined) openModal('reset', userRows[Number(t.dataset.reset)]);
