@@ -34,8 +34,8 @@
 
   /* 見出し */
   .title { display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line); padding-bottom:10px; margin:0 0 28px; }
-  .title h2 { margin:0; font-size:22px; font-weight:500; }
-  .title .en { font-size:14px; color:var(--sub); font-weight:600; }
+  .title h2 { margin:0; font-size:22px; font-weight:500; white-space:nowrap; }
+  .title .en { font-size:14px; color:var(--sub); font-weight:600; white-space:nowrap; }
 
   /* タブ */
   nav.tabs { display:flex; gap:32px; margin-bottom:30px; border-bottom:1px solid var(--soft); }
@@ -136,6 +136,8 @@
     main { padding:28px 16px 70px; }
     .card { padding:22px; }
     th, td { padding:10px 6px; font-size:13px; }
+    .title { flex-wrap:wrap; gap:4px 10px; }
+    .title h2 { font-size:20px; }
   }
 </style>
 </head>
@@ -154,7 +156,6 @@
     <a class="brand" href="./">
       <img src="logo.svg" alt="日本理容" onerror="brandFallback(this)">
     </a>
-    <span class="en">Sign in</span>
     <div id="loginMsg"></div>
     <div class="field">
       <label class="lb" for="loginId">ID</label>
@@ -166,7 +167,7 @@
     </div>
     <button class="btn solid" id="loginBtn" style="width:100%">ログイン</button>
     <div class="usage">
-      <h2 class="usage-h">使い方</h2>
+      <h2 class="usage-h">週報の使用方法</h2>
       <ol>
         <li><strong>従業員（N2）</strong>：今週の実績、来週の予定（7日間）、前週に立てた目標の結果検証を更新し、提出してください。</li>
         <li><strong>管理者（N1）</strong>：提出された週報を確認し、回答と次回までの約束を保存してください。</li>
