@@ -104,6 +104,11 @@
   .login-wrap h1 { font-size:24px; font-weight:500; margin:34px 0 4px; }
   .login-wrap .en { font-size:13px; color:var(--sub); display:block; margin-bottom:26px; }
 
+  .usage { margin-top:40px; padding-top:20px; border-top:1px solid var(--soft); font-size:14px; }
+  .usage-h { font-size:15px; font-weight:500; margin:0 0 10px; }
+  .usage ol { padding-left:1.4em; margin:0; }
+  .usage li { margin-bottom:8px; }
+
   /* ローディング */
   #loading {
     position:fixed; inset:0; background:rgba(255,255,255,.94); z-index:100;
@@ -160,6 +165,13 @@
       <input id="loginPw" type="password" autocomplete="current-password">
     </div>
     <button class="btn solid" id="loginBtn" style="width:100%">ログイン</button>
+    <div class="usage">
+      <h2 class="usage-h">使い方</h2>
+      <ol>
+        <li><strong>従業員（N2）</strong>：今週の実績、来週の予定（7日間）、前週に立てた目標の結果検証を更新し、提出してください。</li>
+        <li><strong>管理者（N1）</strong>：提出された週報を確認し、回答と次回までの約束を保存してください。</li>
+      </ol>
+    </div>
   </div>
 </div>
 
