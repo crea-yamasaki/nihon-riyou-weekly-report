@@ -149,7 +149,6 @@
     <a class="brand" href="./">
       <img src="logo.svg" alt="日本理容" onerror="brandFallback(this)">
     </a>
-    <h1>ログイン</h1>
     <span class="en">Sign in</span>
     <div id="loginMsg"></div>
     <div class="field">
@@ -220,10 +219,7 @@
 
     <!-- N1：週報確認・アカウント管理 -->
     <section id="view-n1" class="hidden">
-      <nav class="tabs">
-        <button class="on" data-tab="reports">週報確認</button>
-        <button data-tab="accounts">アカウント管理</button>
-      </nav>
+      <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="tabToggle">アカウント管理</button></div>
 
       <div id="tab-reports">
         <div class="title"><h2>週報確認</h2><span class="en">Reports</span></div>
@@ -556,8 +552,10 @@ async function loadHistory() {
 }
 
 // ===== N1：タブ =====
+let currentTab = 'reports';
 function switchTab(name) {
-  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  currentTab = name;
+  $('tabToggle').textContent = name === 'reports' ? 'アカウント管理' : '週報確認';
   $('tab-reports').classList.toggle('hidden', name !== 'reports');
   $('tab-accounts').classList.toggle('hidden', name !== 'accounts');
   if (name === 'reports') loadReports();
@@ -783,7 +781,7 @@ $('historyBody').addEventListener('click', e => {
   if (w) { $('n2Week').value = w; loadMyReport(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 
-document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('tabToggle').addEventListener('click', () => switchTab(currentTab === 'reports' ? 'accounts' : 'reports'));
 $('weekPick').addEventListener('change', loadReports);
 $('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
 $('reloadBtn').addEventListener('click', loadReports);
