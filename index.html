@@ -403,6 +403,7 @@ function enterApp() {
 
 // ログイン直後のメニュー（週報・評価）
 function showHome() {
+  $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
   $('view-home').classList.remove('hidden');
   $('view-n1').classList.add('hidden');
   $('view-n2').classList.add('hidden');
