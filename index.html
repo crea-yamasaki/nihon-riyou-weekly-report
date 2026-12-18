@@ -97,6 +97,10 @@
   .plan-day label.lb { margin-bottom:4px; }
   .plan-day .box { min-height:36px; }
 
+  /* ログイン直後のメニュー */
+  .home-menu { max-width:400px; margin:70px auto; padding:0 22px; display:flex; flex-direction:column; gap:18px; }
+  .home-menu .btn { width:100%; padding:22px 0; font-size:18px; }
+
   /* ログイン */
   .login-wrap { max-width:400px; margin:90px auto; padding:0 22px; }
   .login-wrap .brand { justify-content:center; }
@@ -189,6 +193,14 @@
   </header>
 
   <main>
+    <!-- ログイン直後のメニュー（N1・N2共通） -->
+    <section id="view-home" class="hidden">
+      <div class="home-menu">
+        <button class="btn solid" id="homeWeekly">週報</button>
+        <button class="btn" id="homeEval">評価</button>
+      </div>
+    </section>
+
     <!-- N2：週報 -->
     <section id="view-n2" class="hidden">
       <div class="title"><h2>週報</h2><span class="en">My Report</span></div>
@@ -381,11 +393,25 @@ function enterApp() {
   $('login').classList.add('hidden');
   $('app').classList.remove('hidden');
   renderWhoami();
+  setDefaultWeeks();
+  showHome();
+}
+
+// ログイン直後のメニュー（週報・評価）
+function showHome() {
+  $('view-home').classList.remove('hidden');
+  $('view-n1').classList.add('hidden');
+  $('view-n2').classList.add('hidden');
+}
+
+// 「週報」：従来のTOP画面（権限ごと）を開く
+function openWeekly() {
+  $('view-home').classList.add('hidden');
   $('view-n1').classList.toggle('hidden', me.role !== 'N1');
   $('view-n2').classList.toggle('hidden', me.role !== 'N2');
-  setDefaultWeeks();
   if (me.role === 'N1') switchTab('reports');
   else loadMyReport();
+  window.scrollTo({ top: 0 });
 }
 
 function renderWhoami() {
@@ -784,6 +810,8 @@ async function deleteUser(u) {
 $('loginBtn').addEventListener('click', login);
 $('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('logoutBtn').addEventListener('click', logout);
+$('homeWeekly').addEventListener('click', openWeekly);
+// 「評価」：リンク未設定（今後接続）
 
 $('n2This').addEventListener('click', () => { $('n2Week').value = mondayOf(new Date()); loadMyReport(); });
 $('n2Week').addEventListener('change', loadMyReport);
