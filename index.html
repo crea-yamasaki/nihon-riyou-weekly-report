@@ -55,6 +55,9 @@
     border-radius:var(--r); background:#fff; width:100%;
   }
   input[type=date] { width:auto; }
+  .job-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; }
+  .job-grid label { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; }
+  .job-grid input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
   textarea { min-height:120px; resize:vertical; line-height:1.7; }
   input:focus, select:focus, textarea:focus { outline:2px solid #000; outline-offset:1px; }
   input:disabled, textarea:disabled, select:disabled { background:var(--tint); color:var(--sub); }
@@ -274,7 +277,7 @@
         </div>
         <div id="accountsMsg"></div>
         <table>
-          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>状態</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>状態</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
         </table>
       </div>
@@ -301,6 +304,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxLteAW3XOEQEdxYKpTJqf8
 const TOKEN_KEY = 'nr_weekly_token';
 const ROLE_LABEL = { N1: '管理者', N2: '従業員', N3: 'N3' };
 const STATUS_TAG = { '未提出': 'none', '下書き': 'draft', '提出済': 'sub', '評価済': 'eval' };
+const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動', '総務・経理'];
 
 let me = null;
 let reportRows = [];
@@ -704,7 +708,7 @@ function toggleReviewMode() {
 async function loadUsers() {
   const body = $('accountsBody');
   showMsg($('accountsMsg'), '');
-  body.innerHTML = `<tr><td colspan="5"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
+  body.innerHTML = `<tr><td colspan="6"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
     userRows = await api('listUsers', {}, 'アカウントを読み込んでいます');
     body.innerHTML = userRows.map((u, i) => `
@@ -712,6 +716,7 @@ async function loadUsers() {
         <td>${esc(u.user_id)}</td>
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}</td>
+        <td>${esc((u.job_types || []).join('、')) || '<span class="muted">―</span>'}</td>
         <td>${u.is_active ? '有効' : '<span class="muted">無効</span>'}</td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
@@ -723,6 +728,17 @@ async function loadUsers() {
     body.innerHTML = '';
     showMsg($('accountsMsg'), e.message);
   }
+}
+
+// 職種チェックボックス（複数選択）
+function jobFieldHtml(selected = []) {
+  return `<div class="field"><label class="lb">職種（複数選択可）</label>
+    <div class="job-grid">${JOB_TYPES.map(j => `
+      <label><input type="checkbox" name="f_job" value="${esc(j)}" ${selected.includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}
+    </div></div>`;
+}
+function checkedJobs() {
+  return [...document.querySelectorAll('input[name="f_job"]:checked')].map(el => el.value);
 }
 
 function openModal(mode, target) {
@@ -741,6 +757,7 @@ function openModal(mode, target) {
           <option value="N2">従業員（N2：週報を提出）</option>
           <option value="N1">管理者（N1：評価・アカウント管理）</option>
         </select></div>
+      ${jobFieldHtml()}
       <div class="field"><label class="lb" for="f_password">初期パスワード（4文字以上）</label><input id="f_password" type="password"></div>`;
   } else if (mode === 'edit') {
     const self = target.user_id === me.user_id;
@@ -751,6 +768,7 @@ function openModal(mode, target) {
         <select id="f_role" ${self ? 'disabled' : ''}>
           ${['N1', 'N2', 'N3'].map(r => `<option value="${r}" ${r === target.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
         </select></div>
+      ${jobFieldHtml(target.job_types || [])}
       ${self ? '<p class="muted">ご自身の権限は変更できません。</p>' : ''}`;
   } else if (mode === 'reset') {
     body.innerHTML = `
@@ -772,11 +790,12 @@ async function saveModal() {
         user_id: val('f_user_id').trim(),
         name: val('f_name').trim(),
         role: val('f_role'),
+        job_types: checkedJobs(),
         password: val('f_password')
       }, '登録しています');
     } else if (modalMode === 'edit') {
       const newId = val('f_user_id').trim();
-      const payload = { user_id: modalTarget.user_id, name: val('f_name').trim() };
+      const payload = { user_id: modalTarget.user_id, name: val('f_name').trim(), job_types: checkedJobs() };
       if (newId !== modalTarget.user_id) payload.new_user_id = newId;
       if (modalTarget.user_id !== me.user_id) payload.role = val('f_role');
       const updated = await api('updateUser', payload, '保存しています');
