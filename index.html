@@ -343,7 +343,7 @@ function errorText(code) {
     invalid_user_id: 'IDは半角英数字・._-で3〜32文字にしてください',
     invalid_role: '権限が不正です',
     name_required: '氏名を入力してください',
-    password_too_short: 'パスワードは8文字以上にしてください',
+    password_too_short: 'パスワードは4文字以上にしてください',
     cannot_disable_self: '自分自身は無効化できません',
     cannot_change_own_role: '自分の権限は変更できません',
     already_evaluated: '評価済みの週報は変更できません',
@@ -741,7 +741,7 @@ function openModal(mode, target) {
           <option value="N2">従業員（N2：週報を提出）</option>
           <option value="N1">管理者（N1：評価・アカウント管理）</option>
         </select></div>
-      <div class="field"><label class="lb" for="f_password">初期パスワード（8文字以上）</label><input id="f_password" type="password"></div>`;
+      <div class="field"><label class="lb" for="f_password">初期パスワード（4文字以上）</label><input id="f_password" type="password"></div>`;
   } else if (mode === 'edit') {
     const self = target.user_id === me.user_id;
     body.innerHTML = `
@@ -755,7 +755,7 @@ function openModal(mode, target) {
   } else if (mode === 'reset') {
     body.innerHTML = `
       <div class="field"><label class="lb">${esc(target.user_id)}（${esc(target.name)}）</label></div>
-      <div class="field"><label class="lb" for="f_password">新しいパスワード（8文字以上）</label><input id="f_password" type="password"></div>
+      <div class="field"><label class="lb" for="f_password">新しいパスワード（4文字以上）</label><input id="f_password" type="password"></div>
       <p class="muted">再設定すると、このユーザーの既存のログインは無効になります。</p>`;
   }
   $('modal').classList.remove('hidden');
