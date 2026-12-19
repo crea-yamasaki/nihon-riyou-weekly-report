@@ -1180,7 +1180,7 @@ function renderEvalForm() {
       <tbody>${[...new Set(crit.map(it => it.group))].map(g => `<tr class="hidden" data-head-group="${esc(g)}"><td colspan="4" style="font-weight:700;background:var(--soft)">${esc(g)}</td></tr>` + crit.filter(it => it.group === g).map(it => evalRowHtml(it, false)).join('')).join('')}</tbody></table>`;
 }
 // 定量評価：対象者の職種にあたる部門の項目だけ表示する
-function applyCritFilter(jobTypes) {
+function applyEvalCritFilter(jobTypes) {
   const depts = new Set((jobTypes || []).map(j => JOB_TO_DEPT[j]).filter(Boolean));
   document.querySelectorAll('#evalInputBody tr[data-crit-row]').forEach(tr => {
     tr.classList.toggle('hidden', !depts.has(tr.dataset.critGroup));
@@ -1231,7 +1231,7 @@ async function loadEvalFor(userId) {
   try {
     const d = await api('getStaffEval', { target_user_id: userId }, '評価を読み込んでいます');
     renderEvalForm();
-    applyCritFilter(target ? target.job_types : []);
+    applyEvalCritFilter(target ? target.job_types : []);
     applyEvalScores(d.scores || {});
     unsaved = false;
     if (d.updated_at) showMsg($('evalInputMsg'), `前回の保存：${d.updated_at}`, true);
