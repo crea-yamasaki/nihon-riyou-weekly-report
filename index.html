@@ -1217,8 +1217,8 @@ function applyEvalScores(scores) {
   updateEvalRows();
 }
 async function loadEvalTargets() {
-  const users = await api('listUsers', {}, '従業員を読み込んでいます');
-  evalTargets = users.filter(u => u.role === 'N2' && u.is_active);
+  evalTargets = await api('listEvalTargets', {}, '評価対象者を読み込んでいます');
+  if (!evalTargets.length) showMsg($('evalInputMsg'), '評価対象者がいません（店舗管理者が店舗登録で設定されていません）');
   $('evalTarget').innerHTML = '<option value="">選択してください</option>' + evalTargets.map(u => `<option value="${esc(u.user_id)}">${esc(u.name)}（${esc(u.user_id)}）</option>`).join('');
   $('evalTarget').value = evalTargetId;
 }
