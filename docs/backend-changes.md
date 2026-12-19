@@ -100,6 +100,7 @@ N1だけが呼べるアクションです。
 各店舗の店長名・管理者名を保存します。店舗名称は画面側で固定です（18店舗）。
 
 - `listStores`：全店舗の `{ store_name, manager_name, admin_name }` の配列を返してください（未登録の店舗は空文字）。
+- `manager_name`（店長名）と `admin_name`（店舗管理者）には、アカウントの `user_id` を保存します（画面はアカウントからのプルダウンで選択します）。
 - `saveStores`：リクエストは `{ stores: [ { store_name, manager_name, admin_name }, ... ] }`。N1 以外は `forbidden` を返してください。受け取った内容で上書き保存してください。
 - 成功時は `{ ok: true, data: { saved: 件数 } }` を返してください。
 
