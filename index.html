@@ -155,7 +155,7 @@
 
   /* ログイン直後のメニュー */
   #view-home { position:relative; isolation:isolate; min-height:760px; }
-  #view-home::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:url(top-bg.svg) right top / min(820px, 80%) auto no-repeat; opacity:.4; }
+  #view-home::before { content:""; position:fixed; top:0; right:0; width:min(640px, 60vw); height:min(640px, 60vw); max-height:100vh; z-index:-1; pointer-events:none; background:url(top-bg.png) right top / contain no-repeat; opacity:.4; }
   .home-menu { max-width:560px; margin:70px auto; padding:0 22px; display:grid; grid-template-columns:1fr 1fr; gap:18px; }
   .home-menu .btn, .home-menu .btn.solid { width:100%; padding:22px 0; font-size:18px; background:var(--panel); color:var(--ink); border:2px solid var(--blue); }
 
