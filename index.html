@@ -119,12 +119,14 @@
   #evalInputBody tbody tr[data-head-group] td { font-weight:700; color:var(--red); font-size:15px; }
   #evalInputBody thead th { background:none; border-bottom:2px solid var(--red); }
   #evalInputBody select { background:var(--bg); }
-  #evalPdfArea { display:none; }
+  #evalPdfArea { display:none; width:194mm; font-size:9pt; color:var(--ink); }
+  #evalPdfArea table { font-size:8pt; width:100%; }
+  #evalPdfArea th, #evalPdfArea td { padding:2px 3px; border:1px solid var(--ink); }
   @media print {
     body * { visibility:hidden; }
     #evalPdfArea, #evalPdfArea * { visibility:visible; }
-    #evalPdfArea { display:block; position:absolute; left:0; top:0; width:100%; padding:0; }
-    @page { size:A4 landscape; margin:12mm; }
+    #evalPdfArea { display:block !important; position:absolute; left:0; top:0; }
+    @page { size:A4 portrait; margin:8mm; }
   }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
   .msg.err { border-color:var(--red); color:var(--red); }
@@ -1400,6 +1402,16 @@ async function printEvalReport(tid) {
       <tbody>${gRows}</tbody></table>
     <p style="font-size:14px;margin:10px 0 0"><b>計算式：</b>${evalFormula(r)}　／　<b>100点換算：</b>${r.total100 === null ? '―' : r.total100.toFixed(1)}点${r.partial ? '（未評価の区分を除いて計算）' : ''}</p>
     <p style="font-size:12px;color:var(--sub);margin:8px 0 0">各評価者の点は、その人が付けた項目の点です。区分の平均は評価者ごとの平均点を区分ごとに平均したものです。</p>`;
+  // A4縦1枚に収まるよう縮小（印刷可能領域：約194mm × 281mm ≒ 733px × 1062px）
+  const area = $('evalPdfArea');
+  area.style.zoom = '';
+  area.style.display = 'block';
+  area.style.visibility = 'hidden';
+  area.style.position = 'absolute';
+  const h = area.scrollHeight, w = area.scrollWidth;
+  area.style.display = ''; area.style.visibility = ''; area.style.position = '';
+  const scale = Math.min(1, 1040 / h, 730 / w);
+  if (scale < 1) area.style.zoom = String(scale);
   window.print();
 }
 function evalCheckPeriodName() {
