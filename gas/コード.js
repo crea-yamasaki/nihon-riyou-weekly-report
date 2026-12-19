@@ -206,8 +206,15 @@ function updateUser_(req, me) {
   if (req.job_types !== undefined) changes.job_types = normJobs_(req.job_types).join(',');
   if (req.store_name !== undefined) changes.store_name = txt_(req.store_name).trim();
   if (req.menus !== undefined) {
-    if (self) throw new Error('cannot_change_own_menus');
-    changes.menus = menusToCell_(req.menus);
+    const reqMenus = Array.isArray(req.menus) ? req.menus.filter(k => MENU_KEYS_.indexOf(k) >= 0) : [];
+    if (self) {
+      // 自分自身は「週報の記入」のチェックだけ変更できる（ほかのメニューは現状を維持）
+      const next = parseMenus_(u.menus, u.role).filter(k => k !== 'weekly_input');
+      if (reqMenus.indexOf('weekly_input') >= 0) next.push('weekly_input');
+      changes.menus = menusToCell_(next);
+    } else {
+      changes.menus = menusToCell_(reqMenus);
+    }
   }
   updateRow_('users', u._row, changes);
   return publicUser_(findUser_(targetId));
