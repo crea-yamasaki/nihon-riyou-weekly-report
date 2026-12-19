@@ -336,7 +336,7 @@
     <div class="row"><button class="btn solid sm" id="storesSave">保存</button></div>
     <div id="storesMsg"></div>
     <table>
-      <thead><tr><th>店舗名称</th><th>店長名</th><th>管理者名</th></tr></thead>
+      <thead><tr><th>店舗名称</th><th>店長名</th><th>店舗管理者</th></tr></thead>
       <tbody id="storesBody"></tbody>
     </table>
   </section>
@@ -360,7 +360,7 @@
 // ===== 設定 =====
 const API_URL = 'https://script.google.com/macros/s/AKfycbxLteAW3XOEQEdxYKpTJqf8mVUYp0qNXRNj9e2oChtNJkDcHxrt3xwNK6E0zqTS6_BY/exec';
 const TOKEN_KEY = 'nr_weekly_token';
-const ROLE_LABEL = { N1: '管理者', N2: '従業員', N3: 'N3' };
+const ROLE_LABEL = { N1: '管理者', N2: '幹部', N3: '店長' };
 const STATUS_TAG = { '未提出': 'none', '下書き': 'draft', '提出済': 'sub', '評価済': 'eval' };
 const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動', '総務'];
 
@@ -830,8 +830,9 @@ function openModal(mode, target) {
       <div class="field"><label class="lb" for="f_name">氏名</label><input id="f_name"></div>
       <div class="field"><label class="lb" for="f_role">権限</label>
         <select id="f_role">
-          <option value="N2">従業員（N2：週報を提出）</option>
+          <option value="N2">幹部（N2：週報を提出）</option>
           <option value="N1">管理者（N1：評価・アカウント管理）</option>
+          <option value="N3">店長（N3）</option>
         </select></div>
       ${jobFieldHtml()}
       <div class="field"><label class="lb" for="f_password">初期パスワード（4文字以上）</label><input id="f_password" type="password"></div>`;
@@ -1009,21 +1010,34 @@ function showStores() {
 async function loadStores() {
   showMsg($('storesMsg'), '');
   $('storesBody').innerHTML = '';
-  let saved;
+  let saved, users;
   try {
-    saved = await api('listStores', {}, '店舗を読み込んでいます');
+    [saved, users] = await Promise.all([
+      api('listStores', {}, '店舗を読み込んでいます'),
+      api('listUsers', {}, '店舗を読み込んでいます')
+    ]);
   } catch (e) {
     // 読み込みに失敗したまま保存すると既存の内容を消すため、入力欄は出さない
     showMsg($('storesMsg'), e.message);
     return;
   }
   const byName = Object.fromEntries((saved || []).map(s => [s.store_name, s]));
+  const active = (users || []).filter(u => u.is_active);
+  // 値はアカウントのID（同じ名前の人がいても区別できる）
+  const options = selected => {
+    const opts = active.map(u => `<option value="${esc(u.user_id)}" ${u.user_id === selected ? 'selected' : ''}>${esc(u.name)}（${esc(u.user_id)}）</option>`);
+    if (selected && !active.some(u => u.user_id === selected)) {
+      // 登録のない値（削除済みなど）も消えないように残す
+      opts.unshift(`<option value="${esc(selected)}" selected>${esc(selected)}（未登録）</option>`);
+    }
+    return '<option value="">（未選択）</option>' + opts.join('');
+  };
   $('storesBody').innerHTML = STORE_NAMES.map(n => {
     const s = byName[n] || {};
     return `<tr>
       <td>${esc(n)}</td>
-      <td><input data-store="${esc(n)}" data-f="manager_name" value="${esc(s.manager_name || '')}"></td>
-      <td><input data-store="${esc(n)}" data-f="admin_name" value="${esc(s.admin_name || '')}"></td>
+      <td><select data-store="${esc(n)}" data-f="manager_name">${options(s.manager_name || '')}</select></td>
+      <td><select data-store="${esc(n)}" data-f="admin_name">${options(s.admin_name || '')}</select></td>
     </tr>`;
   }).join('');
 }
