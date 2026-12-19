@@ -1,5 +1,5 @@
 const SHEET_DEFS = {
-  users: ['user_id', 'name', 'role', 'password_hash', 'salt', 'is_active', 'created_at', 'updated_at', 'job_types'],
+  users: ['user_id', 'name', 'role', 'password_hash', 'salt', 'is_active', 'created_at', 'updated_at', 'job_types', 'menus'],
   weekly_reports: ['report_id', 'user_id', 'week_start', 'actual', 'plan', 'issues', 'reflection', 'status', 'submitted_at', 'updated_at',
     'next_goal', 'decision_needed', 'review_result', 'review_reason', 'review_improvement', 'review_learning'],
   evaluations: ['evaluation_id', 'report_id', 'evaluator_id', 'score', 'comment', 'evaluated_at'],
@@ -204,6 +204,10 @@ function updateUser_(req, me) {
     changes.is_active = !!req.is_active;
   }
   if (req.job_types !== undefined) changes.job_types = normJobs_(req.job_types).join(',');
+  if (req.menus !== undefined) {
+    if (self) throw new Error('cannot_change_own_menus');
+    changes.menus = menusToCell_(req.menus);
+  }
   updateRow_('users', u._row, changes);
   return publicUser_(findUser_(targetId));
 }
@@ -331,7 +335,8 @@ function createUserRaw_(u) {
     is_active: true,
     created_at: now,
     updated_at: now,
-    job_types: normJobs_(u.job_types).join(',')
+    job_types: normJobs_(u.job_types).join(','),
+    menus: menusToCell_(u.menus === undefined ? defaultMenus_(u.role) : u.menus)
   });
 }
 
@@ -376,7 +381,24 @@ function findUser_(userId) {
 }
 
 function publicUser_(u) {
-  return { user_id: String(u.user_id), name: u.name, role: u.role, is_active: isActive_(u), job_types: parseJobs_(u.job_types) };
+  return { user_id: String(u.user_id), name: u.name, role: u.role, is_active: isActive_(u), job_types: parseJobs_(u.job_types), menus: parseMenus_(u.menus, u.role) };
+}
+
+// 表示メニュー（週報・評価・アカウント管理・評価項目管理・店舗登録）
+const MENU_KEYS_ = ['weekly', 'eval', 'accounts', 'items', 'stores'];
+function defaultMenus_(role) {
+  return role === 'N1' ? MENU_KEYS_.slice() : ['weekly'];
+}
+// 未設定（空）のアカウントは権限ごとの初期値にする
+function parseMenus_(v, role) {
+  const raw = txt_(v);
+  if (raw === '') return defaultMenus_(role);
+  return raw.split(',').map(function (k) { return k.trim(); }).filter(function (k) { return MENU_KEYS_.indexOf(k) >= 0; });
+}
+// 保存用。すべて外された場合は「none」と書き、初期値に戻らないようにする
+function menusToCell_(v) {
+  const list = Array.isArray(v) ? v.filter(function (k) { return MENU_KEYS_.indexOf(k) >= 0; }) : [];
+  return list.length ? list.join(',') : 'none';
 }
 
 // シートの「広報,人事」の文字列を配列にする
