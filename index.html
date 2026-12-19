@@ -8,19 +8,29 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Shippori+Mincho+B1:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#000; --sub:#5f5f5f; --line:#000; --soft:#dcdcdc; --tint:#f5f5f3; --r:3px; }
+  :root {
+    --ink:#111111;      /* 黒：本文・主要ボタン */
+    --bg:#D8D4CC;       /* 白（オフホワイト）：背景 */
+    --red:#8B2635;      /* 赤：サブ色（注意・未完了・選択中） */
+    --blue:#23436B;     /* 青：サブ色（見出し・項目名） */
+    --gold:#B8962E;     /* 金：区切り線・アクセント */
+    --sub:#5a5a5a;      /* 灰色：補足文 */
+    --line:#111111;
+    --soft:#B3ADA3;     /* 薄い灰色：表の罫線 */
+    --tint:#C8C3BA;     /* 少し濃いオフホワイト：選択行・強調 */
+    --r:3px; }
   * { box-sizing:border-box; }
   html, body { margin:0; }
   body {
     font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
-    color:var(--ink); background:#fff; font-size:15px; line-height:1.8; letter-spacing:.02em;
+    color:var(--ink); background:var(--bg); font-size:15px; line-height:1.8; letter-spacing:.02em;
   }
   .en { font-family:"Cormorant Garamond",serif; letter-spacing:.14em; text-transform:uppercase; }
 
   /* ヘッダー・ロゴ */
   header.top {
     display:flex; align-items:center; justify-content:space-between;
-    padding:12px 36px; border-bottom:1px solid var(--line); background:#fff;
+    padding:12px 36px; border-bottom:3px solid var(--gold); background:var(--bg);
     position:sticky; top:0; z-index:5;
   }
   .brand { display:flex; align-items:center; gap:12px; color:var(--ink); text-decoration:none; }
@@ -28,13 +38,13 @@
   .logo-text { font-weight:700; font-size:20px; letter-spacing:.08em; line-height:1.2; }
   .logo-text small { display:block; font-family:"Cormorant Garamond",serif; font-size:11px; letter-spacing:.24em; color:var(--sub); font-weight:600; }
   .who { font-size:13px; color:var(--sub); margin-right:6px; }
-  .link { background:none; border:0; color:var(--ink); text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; padding:0 0 0 12px; }
+  .link { background:none; border:0; color:var(--blue); text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; padding:0 0 0 12px; }
 
   main { max-width:1148px; margin:0 auto; padding:44px 24px 90px; } /* 中身の幅は約1100px（左右の余白24pxを含む） */
 
   /* 見出し */
-  .title { display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line); padding-bottom:10px; margin:0 0 28px; }
-  .title h2 { margin:0; font-size:22px; font-weight:500; white-space:nowrap; }
+  .title { display:flex; align-items:baseline; gap:14px; border-bottom:2px solid var(--gold); padding-bottom:10px; margin:0 0 28px; }
+  .title h2 { margin:0; font-size:22px; font-weight:500; white-space:nowrap; color:var(--blue); }
   .title .en { font-size:14px; color:var(--sub); font-weight:600; white-space:nowrap; }
 
   /* タブ */
@@ -43,7 +53,7 @@
     background:none; border:0; padding:10px 0; font:inherit; cursor:pointer; color:var(--sub);
     border-bottom:2px solid transparent; margin-bottom:-1px; letter-spacing:.08em;
   }
-  nav.tabs button.on { color:var(--ink); border-bottom-color:var(--ink); font-weight:500; }
+  nav.tabs button.on { color:var(--blue); border-bottom-color:var(--red); font-weight:500; }
 
   /* 部品 */
   .card { border:1px solid var(--line); padding:30px; }
@@ -52,35 +62,35 @@
   label.lb { display:block; font-size:13px; font-weight:500; margin-bottom:6px; letter-spacing:.06em; }
   input, select, textarea {
     font:inherit; color:var(--ink); padding:9px 12px; border:1px solid var(--line);
-    border-radius:var(--r); background:#fff; width:100%;
+    border-radius:var(--r); background:var(--bg); width:100%;
   }
   input[type=date] { width:auto; }
   .job-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; }
   .job-grid label { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; }
-  .job-grid input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
+  .job-grid input[type=checkbox] { width:auto; accent-color:var(--blue); margin:0; }
   .job-cell { display:grid; grid-template-columns:repeat(2, max-content); gap:4px 16px; font-size:13px; }
   .job-cell label { display:flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap; }
-  .job-cell input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
+  .job-cell input[type=checkbox] { width:auto; accent-color:var(--blue); margin:0; }
   .item-card { border:1px solid var(--soft); padding:18px; margin-bottom:16px; }
   .item-head { display:grid; grid-template-columns:90px 1fr; gap:12px; }
   .item-head-crit { grid-template-columns:70px 1fr 2fr; }
   .item-levels { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
   .item-card .field { margin-bottom:12px; }
   .item-card textarea { min-height:70px; font-size:14px; line-height:1.7; overflow:hidden; }
-  .item-card textarea { background:#f7f7f7; }
+  .item-card textarea { background:var(--bg); }
   .item-foot { display:flex; justify-content:flex-end; }
   @media (max-width: 640px) { .item-levels { grid-template-columns:1fr; } .item-head { grid-template-columns:70px 1fr; } }
   textarea { min-height:120px; resize:vertical; line-height:1.7; }
-  input:focus, select:focus, textarea:focus { outline:2px solid #000; outline-offset:1px; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--ink); outline-offset:1px; }
   input:disabled, textarea:disabled, select:disabled { background:var(--tint); color:var(--sub); }
   .btn {
     display:inline-block; font:inherit; font-size:14px; padding:10px 22px; border-radius:var(--r);
-    border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; letter-spacing:.08em;
+    border:1px solid var(--blue); background:var(--bg); color:var(--blue); cursor:pointer; letter-spacing:.08em;
     transition:opacity .15s;
   }
-  .btn.solid { background:#000; color:#fff; }
+  .btn.solid { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .btn.sm { padding:7px 14px; font-size:13px; }
-  .btn.danger { border-color:#8b0000; color:#8b0000; }
+  .btn.danger { border-color:var(--red); color:var(--red); }
   .btn:hover:not(:disabled) { opacity:.72; }
   .btn:disabled { opacity:.35; cursor:not-allowed; }
   .tag {
@@ -89,18 +99,18 @@
   }
   .tag.none { border-style:dashed; color:var(--sub); border-color:var(--sub); }
   .tag.draft { color:var(--sub); border-color:var(--sub); }
-  .tag.sub { background:#000; color:#fff; }
+  .tag.sub { background:var(--red); color:var(--bg); border-color:var(--red); }
   .tag.eval { background:var(--tint); }
   table { width:100%; border-collapse:collapse; }
   th, td { padding:13px 10px; border-bottom:1px solid var(--soft); text-align:left; vertical-align:middle; }
-  th { font-size:12px; letter-spacing:.12em; font-weight:500; color:var(--sub); border-bottom:1px solid var(--line); }
+  th { font-size:12px; letter-spacing:.12em; font-weight:600; color:var(--blue); background:var(--tint); border-bottom:1px solid var(--line); }
   /* アカウント管理の一覧：項目ごとに縦線 */
   #tab-accounts table th, #tab-accounts table td { border-left:1px solid var(--soft); }
   #tab-accounts table th:last-child, #tab-accounts table td:last-child { border-right:1px solid var(--soft); }
   tr.current td { background:var(--tint); }
   .muted { color:var(--sub); font-size:13px; }
-  .pg-done { color:#111; font-weight:700; }
-  .pg-todo { color:#8a1f1f; }
+  .pg-done { color:var(--blue); font-weight:700; }
+  .pg-todo { color:var(--red); }
   #evalPdfArea { display:none; }
   @media print {
     body * { visibility:hidden; }
@@ -109,15 +119,15 @@
     @page { size:A4 landscape; margin:12mm; }
   }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
-  .msg.err { border-color:#8b0000; color:#8b0000; }
+  .msg.err { border-color:var(--red); color:var(--red); }
   .msg.ok { background:var(--tint); }
   .status-line { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:22px; }
   .status-line .muted { font-size:12px; }
   .field { margin-bottom:22px; }
-  .section-h { font-size:16px; font-weight:500; margin:40px 0 12px; }
+  .section-h { font-size:16px; font-weight:600; margin:40px 0 12px; color:var(--blue); border-left:4px solid var(--gold); padding-left:10px; }
   .detail { margin-top:30px; border-top:1px solid var(--line); padding-top:22px; }
   .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
-  .box { white-space:pre-wrap; border:1px solid var(--soft); padding:12px 14px; min-height:44px; background:#fff; }
+  .box { white-space:pre-wrap; border:1px solid var(--soft); padding:12px 14px; min-height:44px; background:var(--bg); }
   .hidden { display:none !important; }
   .plan-day { margin-bottom:14px; }
   .plan-day textarea { min-height:72px; }
@@ -126,7 +136,7 @@
 
   /* パンくず */
   .crumbs { font-size:13px; color:var(--sub); padding:14px 36px 0; }
-  .crumbs a { color:var(--ink); text-decoration:underline; }
+  .crumbs a { color:var(--blue); text-decoration:underline; }
   .crumbs span.cur { color:var(--ink); font-weight:500; }
   @media (max-width: 640px) { .crumbs { padding:14px 22px 0; } }
 
@@ -148,12 +158,12 @@
 
   /* ローディング */
   #loading {
-    position:fixed; inset:0; background:rgba(255,255,255,.94); z-index:100;
+    position:fixed; inset:0; background:rgba(216,212,204,.94); z-index:100;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
   }
   #loading.hidden { display:none; }
   .spinner {
-    width:44px; height:44px; border:2px solid #d9d9d9; border-top-color:#000;
+    width:44px; height:44px; border:2px solid var(--soft); border-top-color:var(--ink);
     border-radius:50%; animation:spin .9s linear infinite;
   }
   .spinner.small { width:16px; height:16px; border-width:2px; }
@@ -164,7 +174,7 @@
 
   /* モーダル */
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
-  .modal .card { background:#fff; width:min(520px,100%); max-height:90vh; overflow:auto; }
+  .modal .card { background:var(--bg); width:min(520px,100%); max-height:90vh; overflow:auto; }
   .modal .foot { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
 
   @media (max-width:720px) {
@@ -351,7 +361,7 @@
       <button class="btn sm" id="evalPastBtn">過去の評価を確認</button>
       <button class="btn sm hidden" id="evalBackCurrentBtn">現在の評価に戻る</button>
       <button class="btn sm hidden" id="evalStartBtn">次の評価期間を開始</button>
-      <button class="btn sm hidden" id="evalSeedBtn" style="background:#c00;border-color:#c00;color:#fff">テスト用：全員分をランダムで入れる（後で削除）</button>
+      <button class="btn sm hidden" id="evalSeedBtn" style="background:#c00;border-color:#c00;color:var(--bg)">テスト用：全員分をランダムで入れる（後で削除）</button>
       <button class="btn solid sm hidden" id="evalEndBtn">評価期間の終了</button>
     </div>
     <div id="evalPastBox" class="hidden" style="margin-top:12px"><label class="lb" for="evalPastSelect">過去の評価期間</label><select id="evalPastSelect" style="max-width:260px"></select></div>
@@ -1381,7 +1391,7 @@ async function printEvalReport(tid) {
     <table><thead><tr><th>区分</th><th>評価者数</th><th>区分の平均点</th><th>重み</th><th>寄与（平均×重み）</th></tr></thead>
       <tbody>${gRows}</tbody></table>
     <p style="font-size:14px;margin:10px 0 0"><b>計算式：</b>${evalFormula(r)}　／　<b>100点換算：</b>${r.total100 === null ? '―' : r.total100.toFixed(1)}点${r.partial ? '（未評価の区分を除いて計算）' : ''}</p>
-    <p style="font-size:12px;color:#555;margin:8px 0 0">各評価者の点は、その人が付けた項目の点です。区分の平均は評価者ごとの平均点を区分ごとに平均したものです。</p>`;
+    <p style="font-size:12px;color:var(--sub);margin:8px 0 0">各評価者の点は、その人が付けた項目の点です。区分の平均は評価者ごとの平均点を区分ごとに平均したものです。</p>`;
   window.print();
 }
 function evalCheckPeriodName() {
