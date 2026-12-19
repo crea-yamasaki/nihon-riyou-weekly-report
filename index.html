@@ -223,6 +223,7 @@
       <div class="home-menu">
         <button class="btn solid" id="homeWeekly">週報</button>
         <button class="btn" id="homeEval">評価の確認</button>
+        <button class="btn hidden" id="homeEvalInput">評価を記入</button>
         <button class="btn hidden" id="homeAccounts">アカウント管理</button>
         <button class="btn hidden" id="homeItems">評価項目管理</button>
         <button class="btn hidden" id="homeStores">店舗登録</button>
@@ -332,6 +333,17 @@
       </div>
     </section>
     <!-- 店舗登録（N1） -->
+  <!-- 評価を記入（N1）：N2の従業員を4段階で評価 -->
+  <section id="view-eval-input" class="hidden">
+    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalInputBack">ホームへ戻る</button></div>
+    <div class="title"><h2>評価を記入</h2><span class="en">Evaluation Input</span></div>
+    <div class="row">
+      <div class="field" style="max-width:360px"><label class="lb" for="evalTarget">評価対象者（従業員N2）</label><select id="evalTarget"></select></div>
+      <button class="btn solid sm" id="evalSave" style="margin-left:auto">保存</button>
+    </div>
+    <div id="evalInputMsg"></div>
+    <div id="evalInputBody"></div>
+  </section>
   <section id="view-stores" class="hidden">
     <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="storesBack">ホームへ戻る</button></div>
     <div class="title"><h2>店舗登録</h2><span class="en">Stores</span></div>
@@ -369,6 +381,7 @@ const MENU_ITEMS = [
   { key: 'weekly', label: '週報の確認' },
   { key: 'weekly_input', label: '週報の記入' },
   { key: 'eval', label: '評価の確認' },
+  { key: 'eval_input', label: '評価を記入' },
   { key: 'accounts', label: 'アカウント管理' },
   { key: 'items', label: '評価項目管理' },
   { key: 'stores', label: '店舗登録' }
@@ -382,6 +395,10 @@ const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店�
 let me = null;
 let reportRows = [];
 let userRows = [];
+let unsaved = false;      // 保存していない変更があるか
+let evalItems = null;     // 評価項目（評価を記入で使用）
+let evalTargetId = '';    // 評価を記入：選択中の従業員
+let evalLevels = {};      // 項目ごとの段階の基準文
 let modalMode = null;
 let modalTarget = null;
 let busyCount = 0;
@@ -460,7 +477,7 @@ function setCrumbs(labels) {
     : `<span class="cur">${esc(t)}</span>`).join(' › ');
 }
 $('crumbs').addEventListener('click', e => {
-  if (e.target.dataset.home) { e.preventDefault(); showHome(); }
+  if (e.target.dataset.home) { e.preventDefault(); if (canLeave()) showHome(); }
 });
 
 // ===== 画面切り替え =====
@@ -499,6 +516,8 @@ function showHome() {
   $('homeStores').classList.toggle('hidden', !menus.includes('stores'));
   $('view-items').classList.add('hidden');
   $('view-stores').classList.add('hidden');
+  $('view-eval-input').classList.add('hidden');
+  $('homeEvalInput').classList.toggle('hidden', !menus.includes('eval_input'));
   $('view-home').classList.remove('hidden');
   $('view-n1').classList.add('hidden');
   $('view-n2').classList.add('hidden');
@@ -549,6 +568,7 @@ async function login() {
 }
 
 async function logout() {
+  if (!canLeave()) return;
   try { await api('logout', {}, 'ログアウトしています'); } catch (e) {}
   localStorage.removeItem(TOKEN_KEY);
   me = null;
@@ -662,6 +682,7 @@ async function saveMyReport(submit) {
   try {
     const r = await api('saveMyReport', payload, submit ? '提出しています' : '下書きを保存しています');
     fillForm(r, payload.week_start);
+    unsaved = false;
     showMsg($('n2Msg'), submit ? '提出しました' : '下書きを保存しました', true);
     loadHistory();
   } catch (e) {
@@ -694,6 +715,7 @@ async function loadHistory() {
 // ===== N1：タブ =====
 let currentTab = 'reports';
 function switchTab(name) {
+  if (name !== currentTab && !canLeave()) return;
   currentTab = name;
   if (me && me.role === 'N1') setCrumbs(['ホーム', name === 'accounts' ? 'アカウント管理' : '週報の確認']);
   $('tab-reports').classList.toggle('hidden', name !== 'reports');
@@ -808,6 +830,7 @@ async function loadUsers() {
   body.innerHTML = `<tr><td colspan="6"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
     userRows = await api('listUsers', {}, 'アカウントを読み込んでいます');
+    unsaved = false;
     body.innerHTML = userRows.map((u, i) => `
       <tr>
         <td>${esc(u.user_id)}</td>
@@ -945,6 +968,7 @@ async function saveAllUsers(btn) {
     }
   }
   btn.disabled = false;
+  if (!errors.length) unsaved = false;
   if (errors.length) showMsg($('accountsMsg'), errors.join(' / '));
   else showMsg($('accountsMsg'), `保存しました（${ok}件）`, true);
 }
@@ -1027,6 +1051,8 @@ function readItemRows() {
 async function saveItems() {
   try {
     const d = await api('saveEvalItems', { items: readItemRows() }, '保存しています');
+    unsaved = false;
+    evalItems = null;
     await loadItems();
     showMsg($('itemsMsg'), `保存しました（${d.saved}件）`, true);
   } catch (e) {
@@ -1111,17 +1137,144 @@ async function saveStores() {
   });
   try {
     await api('saveStores', { stores }, '保存しています');
+    unsaved = false;
     showMsg($('storesMsg'), '保存しました', true);
   } catch (e) {
     showMsg($('storesMsg'), e.message);
   }
 }
 
+// ===== 評価を記入（N1）：N2の従業員を4段階で評価 =====
+function evalRowHtml(it, withGroup) {
+  const isCrit = it.kind === '基準';
+  return `<tr>
+    ${withGroup ? `<td class="muted">${esc(it.group)}</td>` : ''}
+    <td>${esc(it.no)}</td>
+    <td>${esc(it.name)}</td>
+    <td style="width:110px"><select data-eval-item="${esc(it.item_id)}" data-kind="${isCrit ? 'crit' : 'qual'}"><option value="">未選択</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
+    <td class="muted" style="font-size:13px" data-eval-desc></td>
+  </tr>`;
+}
+function renderEvalForm() {
+  evalLevels = {};
+  evalItems.forEach(it => { evalLevels[it.item_id] = [it.l1, it.l2, it.l3, it.l4]; });
+  const qual = evalItems.filter(it => it.kind !== '基準');
+  const crit = evalItems.filter(it => it.kind === '基準');
+  $('evalInputBody').innerHTML = `
+    <div id="evalTotal"></div>
+    <h3 class="section-h">定性評価</h3>
+    <table><thead><tr><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>選んだ段階の基準</th></tr></thead>
+      <tbody>${qual.map(it => evalRowHtml(it, false)).join('')}</tbody></table>
+    <h3 class="section-h">定量評価</h3>
+    <table><thead><tr><th>部門</th><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>選んだ段階の基準</th></tr></thead>
+      <tbody>${crit.map(it => evalRowHtml(it, true)).join('')}</tbody></table>`;
+}
+// 選んだ段階の基準を表示し、合計点を更新する（単純合計）
+function updateEvalRows() {
+  document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => {
+    const levels = evalLevels[sel.dataset.evalItem] || [];
+    const v = Number(sel.value);
+    sel.closest('tr').querySelector('[data-eval-desc]').textContent = v ? (levels[v - 1] || '') : '';
+  });
+  recalcEval();
+}
+function recalcEval() {
+  const q = [...document.querySelectorAll('#evalInputBody select[data-kind="qual"]')];
+  const c = [...document.querySelectorAll('#evalInputBody select[data-kind="crit"]')];
+  const sum = arr => arr.reduce((a, s) => a + (Number(s.value) || 0), 0);
+  const qs = sum(q), cs = sum(c), qm = q.length * 4, cm = c.length * 4;
+  const el = $('evalTotal');
+  if (el) el.innerHTML = `<div style="border:1px solid var(--line);padding:14px 18px;margin-bottom:24px;font-size:15px">定性 <b>${qs}</b> / ${qm}　　定量 <b>${cs}</b> / ${cm}　　<span style="font-size:18px">合計点 <b>${qs + cs}</b> / ${qm + cm}</span></div>`;
+}
+function applyEvalScores(scores) {
+  document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => {
+    const v = scores[sel.dataset.evalItem];
+    sel.value = v ? String(v) : '';
+  });
+  updateEvalRows();
+}
+async function loadEvalTargets() {
+  const users = await api('listUsers', {}, '従業員を読み込んでいます');
+  const n2 = users.filter(u => u.role === 'N2' && u.is_active);
+  $('evalTarget').innerHTML = '<option value="">選択してください</option>' + n2.map(u => `<option value="${esc(u.user_id)}">${esc(u.name)}（${esc(u.user_id)}）</option>`).join('');
+  $('evalTarget').value = evalTargetId;
+}
+async function loadEvalFor(userId) {
+  evalTargetId = userId;
+  showMsg($('evalInputMsg'), '');
+  if (!userId) { $('evalInputBody').innerHTML = ''; unsaved = false; return; }
+  if (!evalItems) return;
+  try {
+    const d = await api('getStaffEval', { target_user_id: userId }, '評価を読み込んでいます');
+    renderEvalForm();
+    applyEvalScores(d.scores || {});
+    unsaved = false;
+    if (d.updated_at) showMsg($('evalInputMsg'), `前回の保存：${d.updated_at}`, true);
+  } catch (e) {
+    showMsg($('evalInputMsg'), e.message);
+  }
+}
+async function saveEval() {
+  if (!evalTargetId) { showMsg($('evalInputMsg'), '評価対象者を選択してください'); return; }
+  const scores = {};
+  document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => { scores[sel.dataset.evalItem] = sel.value; });
+  try {
+    await api('saveStaffEval', { target_user_id: evalTargetId, scores }, '保存しています');
+    unsaved = false;
+    showMsg($('evalInputMsg'), '保存しました', true);
+  } catch (e) {
+    showMsg($('evalInputMsg'), e.message);
+  }
+}
+
+// ===== 未保存の変更の確認 =====
+// 保存していない変更がある画面を離れる前に確認する
+function canLeave() {
+  if (!unsaved) return true;
+  if (!confirm('保存していない変更があります。保存せずに移動してもよろしいですか？')) return false;
+  unsaved = false;
+  return true;
+}
+window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+function markDirty(e) {
+  if (e.target.id === 'n2Week' || e.target.id === 'critDept') return;
+  unsaved = true;
+}
+['view-n2', 'view-items', 'view-stores', 'tab-accounts'].forEach(id => {
+  $(id).addEventListener('input', markDirty);
+  $(id).addEventListener('change', markDirty);
+});
+$('evalInputBody').addEventListener('change', e => {
+  if (e.target.matches('select[data-eval-item]')) { unsaved = true; updateEvalRows(); }
+});
+
 // ===== イベント =====
 $('loginBtn').addEventListener('click', login);
 $('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('logoutBtn').addEventListener('click', logout);
-$('homeWeekly').addEventListener('click', openWeekly);
+$('homeWeekly').addEventListener('click', () => { if (canLeave()) openWeekly(); });
+$('homeEvalInput').addEventListener('click', async () => {
+  if (!canLeave()) return;
+  setCrumbs(['ホーム', '評価を記入']);
+  $('view-home').classList.add('hidden');
+  $('view-eval-input').classList.remove('hidden');
+  window.scrollTo({ top: 0 });
+  showMsg($('evalInputMsg'), '');
+  try {
+    if (!evalItems) evalItems = (await api('listEvalItems', {}, '評価項目を読み込んでいます')).items;
+    await loadEvalTargets();
+    await loadEvalFor(evalTargetId);
+  } catch (e) {
+    showMsg($('evalInputMsg'), e.message);
+  }
+});
+$('evalInputBack').addEventListener('click', () => { if (canLeave()) showHome(); });
+$('evalSave').addEventListener('click', saveEval);
+$('evalTarget').addEventListener('change', async () => {
+  const next = $('evalTarget').value;
+  if (unsaved && !confirm('保存していない変更があります。評価対象者を変えてもよろしいですか？')) { $('evalTarget').value = evalTargetId; return; }
+  await loadEvalFor(next);
+});
 // 「評価」：リンク未設定（今後接続）
 
 $('n2This').addEventListener('click', () => { $('n2Week').value = mondayOf(new Date()); loadMyReport(); });
@@ -1134,13 +1287,15 @@ $('historyBody').addEventListener('click', e => {
 });
 
 $('homeAccounts').addEventListener('click', () => {
+  if (!canLeave()) return;
   $('view-home').classList.add('hidden');
   $('view-n1').classList.remove('hidden');
   switchTab('accounts');
   window.scrollTo({ top: 0 });
 });
-$('backHome').addEventListener('click', showHome);
+$('backHome').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('homeItems').addEventListener('click', () => {
+  if (!canLeave()) return;
   setCrumbs(['ホーム', '評価項目管理']);
   $('view-home').classList.add('hidden');
   $('view-items').classList.remove('hidden');
@@ -1148,9 +1303,9 @@ $('homeItems').addEventListener('click', () => {
   loadItems();
   window.scrollTo({ top: 0 });
 });
-$('itemsBack').addEventListener('click', showHome);
-$('homeStores').addEventListener('click', showStores);
-$('storesBack').addEventListener('click', showHome);
+$('itemsBack').addEventListener('click', () => { if (canLeave()) showHome(); });
+$('homeStores').addEventListener('click', () => { if (canLeave()) showStores(); });
+$('storesBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('storesSave').addEventListener('click', saveStores);
 // 評価項目管理の画面切り替え（qual / crit）。両方の内容は常に読み込み、保存は全体を対象にする
 function showItemsPage(page) {
