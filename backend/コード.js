@@ -70,6 +70,8 @@ function route_(req) {
     case 'updateUser': return updateUser_(req, me);
     case 'resetPassword': return resetPassword_(req);
     case 'deleteUser': return deleteUser_(req, me);
+    case 'listEvalItems': return listEvalItems_();
+    case 'saveEvalItems': return saveEvalItems_(req);
     case 'listWeeklyReports': return listReports_(req.week_start);
     case 'getReport': return getReport_(req.report_id);
     case 'saveAdminReply': return saveAdminReply_(me, req);

@@ -61,6 +61,11 @@
   .job-cell { display:grid; grid-template-columns:repeat(2, max-content); gap:4px 16px; font-size:13px; }
   .job-cell label { display:flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap; }
   .job-cell input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
+  .eval-scroll { overflow-x:auto; }
+  .eval-table { min-width:1200px; }
+  .eval-table th, .eval-table td { vertical-align:top; padding:8px 6px; }
+  .eval-table textarea { min-height:90px; font-size:13px; line-height:1.5; }
+  .eval-table input { font-size:13px; }
   textarea { min-height:120px; resize:vertical; line-height:1.7; }
   input:focus, select:focus, textarea:focus { outline:2px solid #000; outline-offset:1px; }
   input:disabled, textarea:disabled, select:disabled { background:var(--tint); color:var(--sub); }
@@ -205,6 +210,7 @@
         <button class="btn solid" id="homeWeekly">週報</button>
         <button class="btn" id="homeEval">評価の確認</button>
         <button class="btn hidden" id="homeAccounts">アカウント管理</button>
+        <button class="btn hidden" id="homeItems">評価項目管理</button>
       </div>
     </section>
 
@@ -283,6 +289,25 @@
         <table>
           <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>状態</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- N1：評価項目管理 -->
+    <section id="view-items" class="hidden">
+      <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="itemsBack">ホームへ戻る</button></div>
+      <div class="title"><h2>評価項目管理</h2><span class="en">Evaluation Items</span></div>
+      <div class="row">
+        <button class="btn sm" id="itemsAdd">行を追加</button>
+        <button class="btn solid sm" id="itemsSave">保存</button>
+        <button class="btn sm" id="itemsReload">再読込</button>
+      </div>
+      <div id="itemsMsg"></div>
+      <div class="field"><label class="lb" for="itemsNote">説明（評価の決め方など）</label><textarea id="itemsNote"></textarea></div>
+      <div class="eval-scroll">
+        <table class="eval-table">
+          <thead><tr><th>種類</th><th>区分</th><th>No.</th><th>評価項目</th><th>評価1｜大幅改善要</th><th>評価2｜基準未達</th><th>評価3｜会社基準</th><th>評価4｜期待以上</th><th>確認資料・行動例</th><th></th></tr></thead>
+          <tbody id="itemsBody"></tbody>
         </table>
       </div>
     </section>
@@ -409,6 +434,8 @@ function enterApp() {
 function showHome() {
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
   $('homeAccounts').classList.toggle('hidden', me.role !== 'N1');
+  $('homeItems').classList.toggle('hidden', me.role !== 'N1');
+  $('view-items').classList.add('hidden');
   $('view-home').classList.remove('hidden');
   $('view-n1').classList.add('hidden');
   $('view-n2').classList.add('hidden');
@@ -844,6 +871,45 @@ async function deleteUser(u) {
   }
 }
 
+// ===== N1：評価項目管理 =====
+function itemRowHtml(it = {}, id = '') {
+  const cell = (f, multi) => multi
+    ? `<td><textarea data-f="${f}">${esc(it[f] || '')}</textarea></td>`
+    : `<td><input data-f="${f}" value="${esc(it[f] || '')}"></td>`;
+  return `<tr data-id="${esc(id)}">${cell('kind')}${cell('group')}${cell('no')}${cell('name')}${cell('l1', 1)}${cell('l2', 1)}${cell('l3', 1)}${cell('l4', 1)}${cell('evidence', 1)}<td><button class="btn sm danger" data-rm="1">削除</button></td></tr>`;
+}
+
+async function loadItems() {
+  showMsg($('itemsMsg'), '');
+  $('itemsBody').innerHTML = '';
+  try {
+    const d = await api('listEvalItems', {}, '評価項目を読み込んでいます');
+    $('itemsNote').value = d.note || '';
+    $('itemsBody').innerHTML = d.items.map(it => itemRowHtml(it, it.item_id)).join('');
+    if (d.is_default) showMsg($('itemsMsg'), '初期データ（スプシの内容）を表示しています。保存すると、この内容が保存されます。', true);
+  } catch (e) {
+    showMsg($('itemsMsg'), e.message);
+  }
+}
+
+function readItemRows() {
+  return [...document.querySelectorAll('#itemsBody tr')].map(tr => {
+    const o = { item_id: tr.dataset.id || '' };
+    tr.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
+    return o;
+  });
+}
+
+async function saveItems() {
+  try {
+    const d = await api('saveEvalItems', { note: $('itemsNote').value, items: readItemRows() }, '保存しています');
+    await loadItems();
+    showMsg($('itemsMsg'), `保存しました（${d.saved}件）`, true);
+  } catch (e) {
+    showMsg($('itemsMsg'), e.message);
+  }
+}
+
 // ===== イベント =====
 $('loginBtn').addEventListener('click', login);
 $('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
@@ -867,6 +933,19 @@ $('homeAccounts').addEventListener('click', () => {
   window.scrollTo({ top: 0 });
 });
 $('backHome').addEventListener('click', showHome);
+$('homeItems').addEventListener('click', () => {
+  $('view-home').classList.add('hidden');
+  $('view-items').classList.remove('hidden');
+  loadItems();
+  window.scrollTo({ top: 0 });
+});
+$('itemsBack').addEventListener('click', showHome);
+$('itemsAdd').addEventListener('click', () => $('itemsBody').insertAdjacentHTML('beforeend', itemRowHtml({ kind: '定性' })));
+$('itemsReload').addEventListener('click', loadItems);
+$('itemsSave').addEventListener('click', saveItems);
+$('itemsBody').addEventListener('click', e => {
+  if (e.target.dataset.rm !== undefined) e.target.closest('tr').remove();
+});
 $('weekPick').addEventListener('change', loadReports);
 $('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
 $('reloadBtn').addEventListener('click', loadReports);
