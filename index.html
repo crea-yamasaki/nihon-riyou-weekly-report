@@ -305,13 +305,25 @@
         <button class="btn sm" id="itemsReload">再読込</button>
       </div>
       <div id="itemsMsg"></div>
-      <div class="field"><label class="lb" for="itemsNote">説明（評価の決め方など）</label><textarea id="itemsNote"></textarea></div>
-      <h3 class="section-h">定性評価10項目</h3>
-      <div id="itemsQual"></div>
-      <div class="row"><button class="btn sm" id="addQual">定性の項目を追加</button></div>
-      <h3 class="section-h">部門別評価基準（No.1〜32）</h3>
-      <div id="itemsCrit"></div>
-      <div class="row"><button class="btn sm" id="addCrit">基準の項目を追加</button></div>
+      <div id="itemsMenuPage">
+        <div class="row">
+          <button class="btn solid" id="openQual">定性評価</button>
+          <button class="btn" id="openCrit">定量評価</button>
+        </div>
+        <div class="field"><label class="lb" for="itemsNote">説明（評価の決め方など）</label><textarea id="itemsNote"></textarea></div>
+      </div>
+      <div id="itemsQualPage" class="hidden">
+        <div class="row"><button class="btn sm" id="backFromQual">← 項目メニューへ</button></div>
+        <h3 class="section-h">定性評価10項目</h3>
+        <div id="itemsQual"></div>
+        <div class="row"><button class="btn sm" id="addQual">定性の項目を追加</button></div>
+      </div>
+      <div id="itemsCritPage" class="hidden">
+        <div class="row"><button class="btn sm" id="backFromCrit">← 項目メニューへ</button></div>
+        <h3 class="section-h">定量評価（部門別評価基準 No.1〜32）</h3>
+        <div id="itemsCrit"></div>
+        <div class="row"><button class="btn sm" id="addCrit">基準の項目を追加</button></div>
+      </div>
     </section>
   </main>
 </div>
@@ -970,10 +982,22 @@ $('backHome').addEventListener('click', showHome);
 $('homeItems').addEventListener('click', () => {
   $('view-home').classList.add('hidden');
   $('view-items').classList.remove('hidden');
+  showItemsPage('menu');
   loadItems();
   window.scrollTo({ top: 0 });
 });
 $('itemsBack').addEventListener('click', showHome);
+// 評価項目管理の画面切り替え（menu / qual / crit）。両方の内容は常に読み込み、保存は全体を対象にする
+function showItemsPage(page) {
+  $('itemsMenuPage').classList.toggle('hidden', page !== 'menu');
+  $('itemsQualPage').classList.toggle('hidden', page !== 'qual');
+  $('itemsCritPage').classList.toggle('hidden', page !== 'crit');
+  window.scrollTo({ top: 0 });
+}
+$('openQual').addEventListener('click', () => showItemsPage('qual'));
+$('openCrit').addEventListener('click', () => showItemsPage('crit'));
+$('backFromQual').addEventListener('click', () => showItemsPage('menu'));
+$('backFromCrit').addEventListener('click', () => showItemsPage('menu'));
 $('addQual').addEventListener('click', () => addItemCard('定性'));
 $('addCrit').addEventListener('click', () => addItemCard('基準'));
 $('itemsReload').addEventListener('click', loadItems);
