@@ -101,6 +101,13 @@
   .muted { color:var(--sub); font-size:13px; }
   .pg-done { color:#111; font-weight:700; }
   .pg-todo { color:#8a1f1f; }
+  #evalPdfArea { display:none; }
+  @media print {
+    body * { visibility:hidden; }
+    #evalPdfArea, #evalPdfArea * { visibility:visible; }
+    #evalPdfArea { display:block; position:absolute; left:0; top:0; width:100%; padding:0; }
+    @page { size:A4 landscape; margin:12mm; }
+  }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
   .msg.err { border-color:#8b0000; color:#8b0000; }
   .msg.ok { background:var(--tint); }
@@ -361,6 +368,12 @@
     <h3 class="section-h">計算の根拠（誰がどんな評価をしたか）</h3>
     <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>区分</th><th>評価者</th><th>評価項目数</th><th>評価者の平均点</th></tr></thead>
       <tbody id="evalDetailBody"></tbody></table></div>
+    <div class="row" style="margin-top:28px;align-items:center;gap:10px;flex-wrap:wrap">
+      <label class="lb" for="evalPdfTarget" style="margin:0">PDFを出す対象者</label>
+      <select id="evalPdfTarget" style="max-width:300px"></select>
+      <button class="btn solid sm" id="evalPdfBtn">該当者の評価をPDFで出す</button>
+    </div>
+    <div id="evalPdfArea"></div>
   </section>
   <!-- 評価を記入（N1）：N2の従業員を4段階で評価 -->
   <section id="view-eval-input" class="hidden">
@@ -1327,6 +1340,59 @@ function renderEvalMatrix(targets) {
     return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td>${cells}<td><b>${t.done}/${t.total}</b></td></tr>`;
   }).join('') || `<tr><td colspan="${cols.length + 2}" class="muted">従業員（N2）が登録されていません</td></tr>`;
 }
+// 該当者の評価レポート（印刷画面で「PDFとして保存」を選ぶとPDFになります）
+let lastEvalRows = [];
+async function printEvalReport(tid) {
+  const r = lastEvalRows.find(x => x.user_id === tid);
+  if (!r) { showMsg($('evalCheckMsg'), '該当者の評価がありません'); return; }
+  const cat = await api('listEvalItems', {}, '評価項目を読み込んでいます');
+  const byId = {};
+  cat.items.forEach(it => { byId[it.item_id] = it; });
+  const det = r.details || [];
+  const ids = new Set();
+  det.forEach(d => Object.keys(d.scores || {}).forEach(k => ids.add(k)));
+  const items = [...ids].map(id => byId[id] || { item_id: id, kind: '', no: '', name: id, group: '' })
+    .sort((a, b) => (a.kind === '基準') - (b.kind === '基準') || String(a.group).localeCompare(String(b.group)) || (Number(a.no) || 0) - (Number(b.no) || 0));
+  const groupHead = ['rep', 'peer', 'store'].map(g => {
+    const n = det.filter(d => d.group === g).length;
+    return n ? `<th colspan="${n}">${EVAL_GROUP_LABEL[g]}</th>` : '';
+  }).join('');
+  const evalHead = det.map(d => `<th>${esc(d.name)}</th>`).join('');
+  const itemRows = items.map(it => `<tr>
+    <td>${it.kind === '基準' ? '定量' : '定性'}</td><td>${esc(it.group)}</td><td>${esc(it.no)}</td><td style="text-align:left">${esc(it.name)}</td>
+    ${det.map(d => `<td>${d.scores && d.scores[it.item_id] ? d.scores[it.item_id] : '—'}</td>`).join('')}
+  </tr>`).join('');
+  const avgRow = `<tr><td colspan="4"><b>評価者の平均点</b></td>${det.map(d => `<td><b>${d.avg.toFixed(2)}</b></td>`).join('')}</tr>`;
+  const gRows = ['rep', 'peer', 'store'].map(g => {
+    const x = r[g];
+    const w = EVAL_WEIGHT_PCT[g];
+    return `<tr><td>${EVAL_GROUP_LABEL[g]}</td><td>${x.count}名</td><td>${x.avg === null ? '未評価' : x.avg.toFixed(2)}</td><td>${w}%</td><td>${x.avg === null ? '—' : (x.avg * w / 100).toFixed(3)}</td></tr>`;
+  }).join('');
+  const today = new Date().toLocaleDateString('ja-JP');
+  $('evalPdfArea').innerHTML = `
+    <h1 style="font-size:20px;margin:0 0 6px">評価レポート：${esc(r.name)}（${esc(r.user_id)}）</h1>
+    <p style="margin:0 0 4px;font-size:13px">評価期間：${esc(evalCheckPeriodName())}　担当店舗：${esc(r.stores.join('、')) || '―'}　出力日：${today}</p>
+    <h3 style="font-size:15px;margin:16px 0 6px">1. 項目別の評価（誰が何点つけたか）</h3>
+    <table><thead>
+      <tr><th rowspan="2">区分</th><th rowspan="2">部門</th><th rowspan="2">No.</th><th rowspan="2">評価項目</th>${groupHead}</tr>
+      <tr>${evalHead}</tr>
+    </thead><tbody>${itemRows}${avgRow}</tbody></table>
+    <h3 style="font-size:15px;margin:16px 0 6px">2. 計算根拠</h3>
+    <table><thead><tr><th>区分</th><th>評価者数</th><th>区分の平均点</th><th>重み</th><th>寄与（平均×重み）</th></tr></thead>
+      <tbody>${gRows}</tbody></table>
+    <p style="font-size:14px;margin:10px 0 0"><b>計算式：</b>${evalFormula(r)}　／　<b>100点換算：</b>${r.total100 === null ? '―' : r.total100.toFixed(1)}点${r.partial ? '（未評価の区分を除いて計算）' : ''}</p>
+    <p style="font-size:12px;color:#555;margin:8px 0 0">各評価者の点は、その人が付けた項目の点です。区分の平均は評価者ごとの平均点を区分ごとに平均したものです。</p>`;
+  window.print();
+}
+function evalCheckPeriodName() {
+  return ($('evalPeriodLabel').textContent || '').replace(/^評価期間：/, '').replace(/（.*$/, '') || '―';
+}
+$('evalPdfBtn').addEventListener('click', async () => {
+  const tid = $('evalPdfTarget').value;
+  if (!tid) { showMsg($('evalCheckMsg'), '該当者を選択してください'); return; }
+  try { await printEvalReport(tid); } catch (e) { showMsg($('evalCheckMsg'), e.message); }
+});
+
 // 計算根拠の式（例：3.25×40% + 2.50×20% + 3.00×40% = 3.05）
 function evalFormula(r) {
   const gs = ['rep', 'peer', 'store'].filter(g => r[g].avg !== null);
@@ -1357,8 +1423,10 @@ async function loadEvalCheck(past) {
       renderEvalMatrix(ov.targets);
     }
     $('evalResultTitle').textContent = `総合点${viewing ? `（${viewing}）` : ''}`;
-    if (!viewing) { $('evalCheckBody').innerHTML = ''; $('evalDetailBody').innerHTML = ''; return; }
+    if (!viewing) { $('evalCheckBody').innerHTML = ''; $('evalDetailBody').innerHTML = ''; $('evalPdfTarget').innerHTML = ''; return; }
     const rows = await api('listEvalResults', { period: viewing }, '評価結果を集計しています');
+    lastEvalRows = rows;
+    $('evalPdfTarget').innerHTML = rows.map(r => `<option value="${esc(r.user_id)}">${esc(r.name)}（${esc(r.user_id)}）</option>`).join('');
     const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} <span class="muted">（${g.count}名）</span>`;
     $('evalCheckBody').innerHTML = rows.map(r => `<tr>
       <td>${esc(r.name)}（${esc(r.user_id)}）</td>
