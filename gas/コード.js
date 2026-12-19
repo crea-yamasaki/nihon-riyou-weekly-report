@@ -458,13 +458,24 @@ function sheetRows_(name) {
   return rows;
 }
 
+// 見出し行が足りない（新しい列を追加した直後など）ときは、見出しを書き直す
+function ensureHeaders_(sh, name) {
+  const headers = SHEET_DEFS[name];
+  const current = sh.getRange(1, 1, 1, headers.length).getValues()[0];
+  if (current.join('|') !== headers.join('|')) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+  }
+}
+
 function appendRow_(name, obj) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  ensureHeaders_(sh, name);
   sh.appendRow(SHEET_DEFS[name].map(function (h) { return obj[h] === undefined ? '' : obj[h]; }));
 }
 
 function updateRow_(name, rowNum, changes) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  ensureHeaders_(sh, name);
   const headers = SHEET_DEFS[name];
   const range = sh.getRange(rowNum, 1, 1, headers.length);
   const current = range.getValues()[0];
