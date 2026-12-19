@@ -279,7 +279,6 @@
             <input type="date" id="weekPick">
           </div>
           <button class="btn sm" id="thisWeekBtn">今週</button>
-          <button class="btn sm" id="reloadBtn">再読込</button>
           <button class="btn sm" id="modeBtn">月次確認モード</button>
         </div>
         <div id="monthlyBanner"></div>
@@ -295,7 +294,6 @@
         <div class="title"><h2>アカウント管理</h2><span class="en">Accounts</span></div>
         <div class="row">
           <button class="btn solid sm" id="newUserBtn">新規アカウント</button>
-          <button class="btn sm" id="reloadUsersBtn">再読込</button>
         </div>
         <div id="accountsMsg"></div>
         <table>
@@ -1182,9 +1180,7 @@ $('view-items').addEventListener('input', e => {
 });
 $('weekPick').addEventListener('change', loadReports);
 $('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
-$('reloadBtn').addEventListener('click', loadReports);
 $('modeBtn').addEventListener('click', toggleReviewMode);
-$('reloadUsersBtn').addEventListener('click', loadUsers);
 $('newUserBtn').addEventListener('click', () => openModal('create'));
 $('modalCancel').addEventListener('click', closeModal);
 $('modalSave').addEventListener('click', saveModal);
