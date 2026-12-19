@@ -333,6 +333,15 @@
       </div>
     </section>
     <!-- 店舗登録（N1） -->
+  <!-- 評価の確認（N1）：N2ごとの総合点 -->
+  <section id="view-eval-check" class="hidden">
+    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalCheckBack">ホームへ戻る</button></div>
+    <div class="title"><h2>評価の確認</h2><span class="en">Evaluation Results</span></div>
+    <p class="muted" style="font-size:13px">評価者の区分ごとに平均し、代表（N1）40％・他の幹部（N2）20％・店長・現場（担当店舗の店長）40％で合算しています。4点満点です。</p>
+    <div id="evalCheckMsg"></div>
+    <table><thead><tr><th>従業員（N2）</th><th>担当店舗</th><th>代表 40％</th><th>他の幹部 20％</th><th>店長・現場 40％</th><th>総合点</th><th>100点換算</th></tr></thead>
+      <tbody id="evalCheckBody"></tbody></table>
+  </section>
   <!-- 評価を記入（N1）：N2の従業員を4段階で評価 -->
   <section id="view-eval-input" class="hidden">
     <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalInputBack">ホームへ戻る</button></div>
@@ -516,6 +525,7 @@ function showHome() {
   $('view-items').classList.add('hidden');
   $('view-stores').classList.add('hidden');
   $('view-eval-input').classList.add('hidden');
+  $('view-eval-check').classList.add('hidden');
   $('homeEvalInput').classList.toggle('hidden', !menus.includes('eval_input'));
   $('view-home').classList.remove('hidden');
   $('view-n1').classList.add('hidden');
@@ -1242,7 +1252,8 @@ async function loadEvalFor(userId) {
 async function saveEval() {
   if (!evalTargetId) { showMsg($('evalInputMsg'), '評価対象者を選択してください'); return; }
   const scores = {};
-  document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => { scores[sel.dataset.evalItem] = sel.value; });
+  // 表示中の項目だけ保存する（隠れている定量項目は含めない）
+  document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => { if (!sel.closest('tr').classList.contains('hidden')) scores[sel.dataset.evalItem] = sel.value; });
   // 表示中の定量項目のID
   const crit_selected = [...document.querySelectorAll('#evalInputBody tr[data-crit-row]:not(.hidden)')].map(tr => tr.dataset.critRow);
   try {
@@ -1251,6 +1262,29 @@ async function saveEval() {
     showMsg($('evalInputMsg'), '保存しました', true);
   } catch (e) {
     showMsg($('evalInputMsg'), e.message);
+  }
+}
+
+// ===== 評価の確認（N1）=====
+async function showEvalCheck() {
+  setCrumbs(['ホーム', '評価の確認']);
+  $('view-home').classList.add('hidden');
+  $('view-eval-check').classList.remove('hidden');
+  window.scrollTo({ top: 0 });
+  showMsg($('evalCheckMsg'), '');
+  const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} <span class="muted">（${g.count}名）</span>`;
+  try {
+    const rows = await api('listEvalResults', {}, '評価結果を集計しています');
+    $('evalCheckBody').innerHTML = rows.map(r => `<tr>
+      <td>${esc(r.name)}（${esc(r.user_id)}）</td>
+      <td>${esc(r.stores.join('、')) || '―'}</td>
+      <td>${cell(r.rep)}</td><td>${cell(r.peer)}</td><td>${cell(r.store)}</td>
+      <td><b>${r.total === null ? '―' : r.total.toFixed(2) + ' / 4'}</b>${r.partial ? '<div class="muted" style="font-size:12px">未評価の区分を除いて計算</div>' : ''}</td>
+      <td>${r.total100 === null ? '―' : r.total100.toFixed(1)}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="muted">従業員（N2）が登録されていません</td></tr>';
+  } catch (e) {
+    $('evalCheckBody').innerHTML = '';
+    showMsg($('evalCheckMsg'), e.message);
   }
 }
 
@@ -1296,6 +1330,8 @@ $('homeEvalInput').addEventListener('click', async () => {
   }
 });
 $('evalInputBack').addEventListener('click', () => { if (canLeave()) showHome(); });
+$('homeEval').addEventListener('click', () => { if (canLeave()) showEvalCheck(); });
+$('evalCheckBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalSave').addEventListener('click', saveEval);
 $('evalTarget').addEventListener('change', async () => {
   const next = $('evalTarget').value;

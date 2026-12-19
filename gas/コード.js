@@ -83,6 +83,7 @@ function route_(req) {
     case 'saveAdminReply': return saveAdminReply_(me, req);
     case 'listStores': return listStores_();
     case 'saveStores': return saveStores_(req);
+    case 'listEvalResults': return listEvalResults_();
     default: throw new Error('unknown_action');
   }
 }
@@ -412,6 +413,56 @@ function saveStaffEval_(me, req) {
   if (row) updateRow_('staff_evals', row._row, obj);
   else appendRow_('staff_evals', obj);
   return { saved: Object.keys(scores).length, total: total };
+}
+
+// ===== 評価の確認（N1）：N2ごとの評価を、代表40％・他の幹部20％・店長・現場40％で合算 =====
+// 各評価者の点＝その人が付けた項目の平均（1〜4）。区分ごとに平均し、重みで合算する
+const EVAL_WEIGHTS_ = { rep: 0.4, peer: 0.2, store: 0.4 };
+function scoresOf_(raw) {
+  let stored = {};
+  if (txt_(raw)) { try { stored = JSON.parse(txt_(raw)) || {}; } catch (e) { stored = {}; } }
+  return (stored.scores && typeof stored.scores === 'object') ? stored.scores : stored;
+}
+function listEvalResults_() {
+  ensureSheet_('staff_evals');
+  const users = sheetRows_('users');
+  const byId = {};
+  users.forEach(function (u) { byId[String(u.user_id)] = u; });
+  const stores = sheetRows_('stores');
+  const evals = sheetRows_('staff_evals');
+  return users.filter(function (u) { return u.role === 'N2' && isActive_(u); }).map(function (t) {
+    const tid = String(t.user_id);
+    const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
+      .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
+    const groups = { rep: [], peer: [], store: [] };
+    evals.filter(function (e) { return String(e.target_user_id) === tid; }).forEach(function (e) {
+      const ev = byId[String(e.evaluator_id)];
+      if (!ev) return;
+      let group = null;
+      if (ev.role === 'N1') group = 'rep';
+      else if (ev.role === 'N2' && String(ev.user_id) !== tid) group = 'peer';
+      else if (ev.role === 'N3' && myStores.indexOf(txt_(ev.store_name)) >= 0) group = 'store';
+      if (!group) return;
+      const sc = scoresOf_(e.scores);
+      const vals = Object.keys(sc).map(function (k) { return Number(sc[k]); }).filter(function (v) { return v >= 1 && v <= 4; });
+      if (!vals.length) return;
+      groups[group].push(vals.reduce(function (a, b) { return a + b; }, 0) / vals.length);
+    });
+    const stat = function (k) {
+      const arr = groups[k];
+      return { avg: arr.length ? arr.reduce(function (a, b) { return a + b; }, 0) / arr.length : null, count: arr.length };
+    };
+    const rep = stat('rep'), peer = stat('peer'), store = stat('store');
+    const avail = [['rep', rep], ['peer', peer], ['store', store]].filter(function (x) { return x[1].avg !== null; });
+    const wsum = avail.reduce(function (a, x) { return a + EVAL_WEIGHTS_[x[0]]; }, 0);
+    const total = wsum ? avail.reduce(function (a, x) { return a + EVAL_WEIGHTS_[x[0]] * x[1].avg; }, 0) / wsum : null;
+    return {
+      user_id: tid, name: txt_(t.name), stores: myStores,
+      rep: rep, peer: peer, store: store,
+      total: total, total100: total === null ? null : total / 4 * 100,
+      partial: avail.length > 0 && avail.length < 3
+    };
+  });
 }
 
 // ===== 共通 =====
