@@ -387,9 +387,9 @@ function publicUser_(u) {
 }
 
 // 表示メニュー（週報・評価・アカウント管理・評価項目管理・店舗登録）
-const MENU_KEYS_ = ['weekly', 'eval', 'accounts', 'items', 'stores'];
+const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'accounts', 'items', 'stores'];
 function defaultMenus_(role) {
-  return role === 'N1' ? MENU_KEYS_.slice() : ['weekly'];
+  return role === 'N1' ? MENU_KEYS_.slice() : ['weekly_input'];
 }
 // 未設定（空）のアカウントは権限ごとの初期値にする
 function parseMenus_(v, role) {
