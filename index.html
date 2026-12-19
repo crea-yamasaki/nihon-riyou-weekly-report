@@ -67,6 +67,7 @@
   .item-levels { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
   .item-card .field { margin-bottom:12px; }
   .item-card textarea { min-height:70px; font-size:14px; line-height:1.7; overflow:hidden; }
+  .item-levels textarea { background:#f1f1f1; }
   .item-foot { display:flex; justify-content:flex-end; }
   @media (max-width: 640px) { .item-levels { grid-template-columns:1fr; } .item-head { grid-template-columns:70px 1fr; } }
   textarea { min-height:120px; resize:vertical; line-height:1.7; }
@@ -302,7 +303,6 @@
       <div class="title"><h2>評価項目管理</h2><span class="en">Evaluation Items</span></div>
       <div class="row">
         <button class="btn solid sm" id="itemsSave">保存</button>
-        <button class="btn sm" id="itemsReload">再読込</button>
       </div>
       <div id="itemsMsg"></div>
       <div class="row">
@@ -1018,7 +1018,6 @@ $('view-items').addEventListener('change', e => {
 $('tabCrit').addEventListener('click', () => { showItemsPage('crit'); applyCritFilter(); });
 $('addQual').addEventListener('click', () => addItemCard('定性'));
 $('addCrit').addEventListener('click', () => addItemCard('基準'));
-$('itemsReload').addEventListener('click', loadItems);
 $('itemsSave').addEventListener('click', saveItems);
 $('view-items').addEventListener('click', e => {
   if (e.target.dataset.rm !== undefined) {
