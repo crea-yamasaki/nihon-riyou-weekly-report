@@ -201,6 +201,7 @@
       <div class="home-menu">
         <button class="btn solid" id="homeWeekly">週報</button>
         <button class="btn" id="homeEval">評価の確認</button>
+        <button class="btn hidden" id="homeAccounts">アカウント管理</button>
       </div>
     </section>
 
@@ -247,7 +248,7 @@
 
     <!-- N1：週報確認・アカウント管理 -->
     <section id="view-n1" class="hidden">
-      <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="tabToggle">アカウント管理</button></div>
+      <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="backHome">ホームへ戻る</button></div>
 
       <div id="tab-reports">
         <div class="title"><h2>週報確認</h2><span class="en">Reports</span></div>
@@ -304,7 +305,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxLteAW3XOEQEdxYKpTJqf8
 const TOKEN_KEY = 'nr_weekly_token';
 const ROLE_LABEL = { N1: '管理者', N2: '従業員', N3: 'N3' };
 const STATUS_TAG = { '未提出': 'none', '下書き': 'draft', '提出済': 'sub', '評価済': 'eval' };
-const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動', '総務・経理'];
+const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動', '総務'];
 
 let me = null;
 let reportRows = [];
@@ -404,6 +405,7 @@ function enterApp() {
 // ログイン直後のメニュー（週報・評価）
 function showHome() {
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
+  $('homeAccounts').classList.toggle('hidden', me.role !== 'N1');
   $('view-home').classList.remove('hidden');
   $('view-n1').classList.add('hidden');
   $('view-n2').classList.add('hidden');
@@ -599,7 +601,6 @@ async function loadHistory() {
 let currentTab = 'reports';
 function switchTab(name) {
   currentTab = name;
-  $('tabToggle').textContent = name === 'reports' ? 'アカウント管理' : '週報確認';
   $('tab-reports').classList.toggle('hidden', name !== 'reports');
   $('tab-accounts').classList.toggle('hidden', name !== 'accounts');
   if (name === 'reports') loadReports();
@@ -842,7 +843,13 @@ $('historyBody').addEventListener('click', e => {
   if (w) { $('n2Week').value = w; loadMyReport(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 
-$('tabToggle').addEventListener('click', () => switchTab(currentTab === 'reports' ? 'accounts' : 'reports'));
+$('homeAccounts').addEventListener('click', () => {
+  $('view-home').classList.add('hidden');
+  $('view-n1').classList.remove('hidden');
+  switchTab('accounts');
+  window.scrollTo({ top: 0 });
+});
+$('backHome').addEventListener('click', showHome);
 $('weekPick').addEventListener('change', loadReports);
 $('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
 $('reloadBtn').addEventListener('click', loadReports);
