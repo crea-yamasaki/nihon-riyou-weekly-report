@@ -545,7 +545,9 @@ function listEvalResults_(req) {
       if (!vals.length) return;
       const avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
       groups[group].push(avg);
-      details.push({ group: group, user_id: String(ev.user_id), name: txt_(ev.name), items: vals.length, avg: avg });
+      const clean = {};
+      Object.keys(sc).forEach(function (k) { const v = Number(sc[k]); if (v >= 1 && v <= 4) clean[k] = v; });
+      details.push({ group: group, user_id: String(ev.user_id), name: txt_(ev.name), items: vals.length, avg: avg, scores: clean });
     });
     const stat = function (k) {
       const arr = groups[k];
