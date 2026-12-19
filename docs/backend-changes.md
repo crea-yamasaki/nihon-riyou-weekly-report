@@ -93,6 +93,10 @@ N1だけが呼べるアクションです。
 
 ## 8. 店舗登録（listStores / saveStores：新規）
 
+**対応状況**：`gas/コード.js` に実装済みです。反映するには、次の2つを行ってください。
+1. Apps Script で「デプロイ → デプロイを管理 → 新バージョン」を作成して公開する（これで `deleteUser` の `unknown_action` も解消します）。
+2. Apps Script エディタで `setup` 関数を一度実行する（`stores` シートが作られます）。
+
 各店舗の店長名・管理者名を保存します。店舗名称は画面側で固定です（18店舗）。
 
 - `listStores`：全店舗の `{ store_name, manager_name, admin_name }` の配列を返してください（未登録の店舗は空文字）。

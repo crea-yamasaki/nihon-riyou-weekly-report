@@ -1,0 +1,483 @@
+const SHEET_DEFS = {
+  users: ['user_id', 'name', 'role', 'password_hash', 'salt', 'is_active', 'created_at', 'updated_at', 'job_types'],
+  weekly_reports: ['report_id', 'user_id', 'week_start', 'actual', 'plan', 'issues', 'reflection', 'status', 'submitted_at', 'updated_at',
+    'next_goal', 'decision_needed', 'review_result', 'review_reason', 'review_improvement', 'review_learning'],
+  evaluations: ['evaluation_id', 'report_id', 'evaluator_id', 'score', 'comment', 'evaluated_at'],
+  sessions: ['token', 'user_id', 'created_at', 'expires_at'],
+  admin_replies: ['reply_id', 'user_id', 'week_start', 'reply', 'promise', 'replied_by', 'updated_at'],
+  stores: ['store_name', 'manager_name', 'admin_name', 'updated_at']
+};
+const ROLES = ['N1', 'N2', 'N3'];
+const TZ = 'Asia/Tokyo';
+const SESSION_HOURS = 24 * 14;
+
+function doGet() {
+  return json_({ ok: true, service: 'nihon-riyou-weekly-report' });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    return json_({ ok: true, data: route_(req) });
+  } catch (err) {
+    return json_({ ok: false, error: err.message || String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 初回・更新時に実行可能（何度実行しても安全）
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName('users')) {
+    ss.getSheets()[0].setName('users');
+  }
+  Object.keys(SHEET_DEFS).forEach(function (name) {
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    const headers = SHEET_DEFS[name];
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  });
+  ss.getSheetByName('users').getRange('A:A').setNumberFormat('@');
+  ss.getSheetByName('users').getRange('D:E').setNumberFormat('@');
+  ss.getSheetByName('sessions').getRange('A:A').setNumberFormat('@');
+  ss.getSheetByName('weekly_reports').getRange('B:B').setNumberFormat('@');
+  ss.getSheetByName('weekly_reports').getRange('D:G').setNumberFormat('@');
+  if (sheetRows_('users').length === 0) {
+    const pw = randomPassword_();
+    createUserRaw_({ user_id: 'admin', name: '管理者', role: 'N1', password: pw });
+    Logger.log('初期N1アカウント  ID: admin  PW: ' + pw);
+  }
+}
+
+function route_(req) {
+  const act = req.action;
+  if (act === 'login') return login_(req.user_id, req.password);
+  const me = authUser_(req.token);
+  if (!me) throw new Error('unauthorized');
+  if (act === 'logout') return logout_(req.token);
+  if (act === 'me') return publicUser_(me);
+  // N2（従業員）が自分の週報を扱う
+  if (act === 'getMyReport') return getMyReport_(me, req.week_start);
+  if (act === 'saveMyReport') return saveMyReport_(me, req);
+  if (act === 'listMyReports') return listMyReports_(me);
+  // ここから下はN1（管理者）専用
+  if (me.role !== 'N1') throw new Error('forbidden');
+  switch (act) {
+    case 'listUsers': return sheetRows_('users').map(publicUser_);
+    case 'createUser': return createUser_(req);
+    case 'updateUser': return updateUser_(req, me);
+    case 'resetPassword': return resetPassword_(req);
+    case 'deleteUser': return deleteUser_(req, me);
+    case 'listEvalItems': return listEvalItems_();
+    case 'saveEvalItems': return saveEvalItems_(req);
+    case 'listWeeklyReports': return listReports_(req.week_start);
+    case 'getReport': return getReport_(req.report_id);
+    case 'saveAdminReply': return saveAdminReply_(me, req);
+    case 'listStores': return listStores_();
+    case 'saveStores': return saveStores_(req);
+    default: throw new Error('unknown_action');
+  }
+}
+
+function login_(userId, password) {
+  const u = findUser_(userId);
+  if (!u || !isActive_(u)) throw new Error('invalid_credentials');
+  if (hashPassword_(u.salt, password) !== u.password_hash) throw new Error('invalid_credentials');
+  const token = 't_' + Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
+  const now = new Date();
+  const exp = new Date(now.getTime() + SESSION_HOURS * 3600 * 1000);
+  appendRow_('sessions', { token: token, user_id: String(u.user_id), created_at: now, expires_at: exp });
+  return { token: token, user: publicUser_(u), expires_at: fmt_(exp) };
+}
+
+function logout_(token) {
+  const s = sheetRows_('sessions').find(function (x) { return String(x.token) === String(token); });
+  if (s) updateRow_('sessions', s._row, { expires_at: new Date(0) });
+  return { loggedOut: true };
+}
+
+function authUser_(token) {
+  if (!token) return null;
+  const s = sheetRows_('sessions').find(function (x) { return String(x.token) === String(token); });
+  if (!s || new Date(s.expires_at) < new Date()) return null;
+  const u = findUser_(s.user_id);
+  return u && isActive_(u) ? u : null;
+}
+
+// ===== N2：自分の週報 =====
+
+function getMyReport_(me, weekStart) {
+  const week = normWeek_(weekStart);
+  const r = findMyReport_(me, week);
+  return { week_start: week, report: r ? serializeReport_(r) : null };
+}
+
+function listMyReports_(me) {
+  return sheetRows_('weekly_reports')
+    .filter(function (r) { return String(r.user_id) === String(me.user_id); })
+    .map(serializeReport_)
+    .sort(function (a, b) { return b.week_start.localeCompare(a.week_start); });
+}
+
+function saveMyReport_(me, req) {
+  const week = normWeek_(req.week_start);
+  assertMonday_(week);
+  const existing = findMyReport_(me, week);
+  if (existing && existing.status === '評価済') throw new Error('already_evaluated');
+  const now = new Date();
+  const submit = !!req.submit;
+  const fields = {
+    actual: txt_(req.actual),
+    plan: txt_(req.plan),
+    issues: txt_(req.issues),
+    reflection: txt_(req.reflection),
+    next_goal: txt_(req.next_goal),
+    decision_needed: txt_(req.decision_needed),
+    review_result: txt_(req.review_result),
+    review_reason: txt_(req.review_reason),
+    review_improvement: txt_(req.review_improvement),
+    review_learning: txt_(req.review_learning)
+  };
+  if (existing) {
+    const changes = Object.assign({}, fields, { status: submit ? '提出済' : '下書き', updated_at: now });
+    if (submit && !existing.submitted_at) changes.submitted_at = now;
+    updateRow_('weekly_reports', existing._row, changes);
+  } else {
+    appendRow_('weekly_reports', Object.assign({
+      report_id: 'r_' + Utilities.getUuid(),
+      user_id: String(me.user_id),
+      week_start: week,
+      status: submit ? '提出済' : '下書き',
+      submitted_at: submit ? now : '',
+      updated_at: now
+    }, fields));
+  }
+  return serializeReport_(findMyReport_(me, week));
+}
+
+function findMyReport_(me, week) {
+  return findReportByUserWeek_(String(me.user_id), week);
+}
+
+function findReportByUserWeek_(userId, week) {
+  return sheetRows_('weekly_reports').find(function (x) {
+    return String(x.user_id) === String(userId) && fmtDate_(x.week_start) === week;
+  }) || null;
+}
+
+// ===== N1：アカウント管理・週報確認 =====
+
+function createUser_(req) {
+  validateUserInput_(req, true);
+  if (findUser_(req.user_id)) throw new Error('user_id_exists');
+  createUserRaw_(req);
+  return publicUser_(findUser_(req.user_id));
+}
+
+function updateUser_(req, me) {
+  const u = findUser_(req.user_id);
+  if (!u) throw new Error('not_found');
+  const self = String(u.user_id) === String(me.user_id);
+  const changes = { updated_at: new Date() };
+  let targetId = String(u.user_id);
+
+  // IDの変更（関連する週報・回答・ログイン情報も新しいIDに付け替える）
+  if (req.new_user_id !== undefined && String(req.new_user_id).trim() !== String(u.user_id)) {
+    const nid = String(req.new_user_id).trim();
+    if (!/^[A-Za-z0-9_.-]{3,32}$/.test(nid)) throw new Error('invalid_user_id');
+    if (findUser_(nid)) throw new Error('user_id_exists');
+    renameUserRefs_(String(u.user_id), nid);
+    changes.user_id = nid;
+    targetId = nid;
+  }
+  if (req.name !== undefined) changes.name = req.name;
+  if (req.role !== undefined) {
+    if (ROLES.indexOf(req.role) < 0) throw new Error('invalid_role');
+    if (self && req.role !== me.role) throw new Error('cannot_change_own_role');
+    changes.role = req.role;
+  }
+  if (req.is_active !== undefined) {
+    if (self) throw new Error('cannot_disable_self');
+    changes.is_active = !!req.is_active;
+  }
+  if (req.job_types !== undefined) changes.job_types = normJobs_(req.job_types).join(',');
+  updateRow_('users', u._row, changes);
+  return publicUser_(findUser_(targetId));
+}
+
+function renameUserRefs_(oldId, newId) {
+  sheetRows_('weekly_reports').forEach(function (r) {
+    if (String(r.user_id) === oldId) updateRow_('weekly_reports', r._row, { user_id: newId });
+  });
+  sheetRows_('admin_replies').forEach(function (a) {
+    if (String(a.user_id) === oldId) updateRow_('admin_replies', a._row, { user_id: newId });
+  });
+  sheetRows_('sessions').forEach(function (s) {
+    if (String(s.user_id) === oldId) updateRow_('sessions', s._row, { user_id: newId });
+  });
+}
+
+function resetPassword_(req) {
+  const u = findUser_(req.user_id);
+  if (!u) throw new Error('not_found');
+  if (String(req.password || '').length < 4) throw new Error('password_too_short');
+  const salt = 's_' + Utilities.getUuid();
+  updateRow_('users', u._row, { salt: salt, password_hash: hashPassword_(salt, req.password), updated_at: new Date() });
+  sheetRows_('sessions').forEach(function (s) {
+    if (String(s.user_id) === String(u.user_id)) updateRow_('sessions', s._row, { expires_at: new Date(0) });
+  });
+  return { reset: true };
+}
+
+// アカウントを完全に削除する（users の行を消す。週報・回答は残すが、ユーザー情報は残らない）
+function deleteUser_(req, me) {
+  const u = findUser_(req.user_id);
+  if (!u) throw new Error('not_found');
+  if (String(u.user_id) === String(me.user_id)) throw new Error('cannot_delete_self');
+  sheetRows_('sessions').forEach(function (s) {
+    if (String(s.user_id) === String(u.user_id)) updateRow_('sessions', s._row, { expires_at: new Date(0) });
+  });
+  SpreadsheetApp.getActiveSpreadsheet().getSheetByName('users').deleteRow(u._row);
+  return { user_id: String(u.user_id) };
+}
+
+function listReports_(weekStart) {
+  const week = normWeek_(weekStart);
+  const byUser = {};
+  sheetRows_('weekly_reports').forEach(function (r) {
+    if (fmtDate_(r.week_start) === week) byUser[String(r.user_id)] = r;
+  });
+  const replies = sheetRows_('admin_replies');
+  return sheetRows_('users').filter(function (u) { return isActive_(u) && u.role === 'N2'; }).map(function (u) {
+    const uid = String(u.user_id);
+    const r = byUser[uid];
+    const own = replies.find(function (x) {
+      return String(x.user_id) === uid && fmtDate_(x.week_start) === week;
+    });
+    return {
+      user_id: uid,
+      name: u.name,
+      week_start: week,
+      status: r ? r.status : '未提出',
+      report: r ? serializeReport_(r) : null,
+      reply: own ? { text: txt_(own.reply), promise: txt_(own.promise) } : null,
+      last_promise: lastPromise_(replies, uid, week)
+    };
+  });
+}
+
+// 対象週より前で、最も新しい回答の約束を返す
+function lastPromise_(replies, userId, week) {
+  const prev = replies
+    .filter(function (x) {
+      return String(x.user_id) === userId && fmtDate_(x.week_start) < week && txt_(x.promise).trim() !== '';
+    })
+    .sort(function (a, b) { return fmtDate_(b.week_start).localeCompare(fmtDate_(a.week_start)); });
+  return prev.length ? txt_(prev[0].promise) : null;
+}
+
+// N1の回答・約束を保存（同じ人・同じ週は上書き）
+function saveAdminReply_(me, req) {
+  const week = normWeek_(req.week_start);
+  assertMonday_(week);
+  const target = findUser_(req.user_id);
+  if (!target) throw new Error('not_found');
+  if (!findReportByUserWeek_(String(target.user_id), week)) throw new Error('not_found');
+  const reply = txt_(req.reply);
+  const promise = txt_(req.promise);
+  const now = new Date();
+  const existing = sheetRows_('admin_replies').find(function (x) {
+    return String(x.user_id) === String(target.user_id) && fmtDate_(x.week_start) === week;
+  });
+  if (existing) {
+    updateRow_('admin_replies', existing._row, { reply: reply, promise: promise, replied_by: String(me.user_id), updated_at: now });
+  } else {
+    appendRow_('admin_replies', {
+      reply_id: 'a_' + Utilities.getUuid(),
+      user_id: String(target.user_id),
+      week_start: week,
+      reply: reply,
+      promise: promise,
+      replied_by: String(me.user_id),
+      updated_at: now
+    });
+  }
+  return { user_id: String(target.user_id), week_start: week, reply: reply, promise: promise };
+}
+
+function getReport_(reportId) {
+  const r = sheetRows_('weekly_reports').find(function (x) { return String(x.report_id) === String(reportId); });
+  if (!r) throw new Error('not_found');
+  const evals = sheetRows_('evaluations').filter(function (e) {
+    return String(e.report_id) === String(reportId);
+  }).map(serializeEval_);
+  return { report: serializeReport_(r), evaluations: evals };
+}
+
+// ===== 共通 =====
+
+function createUserRaw_(u) {
+  const salt = 's_' + Utilities.getUuid();
+  const now = new Date();
+  appendRow_('users', {
+    user_id: String(u.user_id),
+    name: u.name,
+    role: u.role,
+    password_hash: hashPassword_(salt, u.password),
+    salt: salt,
+    is_active: true,
+    created_at: now,
+    updated_at: now,
+    job_types: normJobs_(u.job_types).join(',')
+  });
+}
+
+function validateUserInput_(req, needPassword) {
+  if (!req.user_id || !/^[A-Za-z0-9_.-]{3,32}$/.test(String(req.user_id))) throw new Error('invalid_user_id');
+  if (!req.name) throw new Error('name_required');
+  if (ROLES.indexOf(req.role) < 0) throw new Error('invalid_role');
+  if (needPassword && String(req.password || '').length < 4) throw new Error('password_too_short');
+}
+
+function randomPassword_() {
+  return Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+}
+
+function hashPassword_(salt, password) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + password, Utilities.Charset.UTF_8);
+  return 'sha256$' + bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function normWeek_(v) {
+  return v ? fmtDate_(v) : currentWeekMonday_();
+}
+
+function assertMonday_(week) {
+  const d = new Date(week + 'T00:00:00+09:00');
+  if (isNaN(d.getTime()) || Utilities.formatDate(d, TZ, 'u') !== '1') throw new Error('invalid_week');
+}
+
+function currentWeekMonday_() {
+  const d = new Date();
+  const day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day);
+  return Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
+}
+
+function isActive_(u) {
+  return u.is_active === true || String(u.is_active).toUpperCase() === 'TRUE';
+}
+
+function findUser_(userId) {
+  return sheetRows_('users').find(function (u) { return String(u.user_id) === String(userId); }) || null;
+}
+
+function publicUser_(u) {
+  return { user_id: String(u.user_id), name: u.name, role: u.role, is_active: isActive_(u), job_types: parseJobs_(u.job_types) };
+}
+
+// シートの「広報,人事」の文字列を配列にする
+function parseJobs_(v) {
+  return txt_(v).split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s !== ''; });
+}
+
+// 受け取った職種の配列を、保存用の文字列にする
+function normJobs_(v) {
+  return Array.isArray(v) ? v.map(function (s) { return String(s).trim(); }).filter(function (s) { return s !== ''; }) : [];
+}
+
+function serializeReport_(r) {
+  return {
+    report_id: String(r.report_id), user_id: String(r.user_id), week_start: fmtDate_(r.week_start),
+    actual: r.actual, plan: r.plan, issues: r.issues, reflection: r.reflection,
+    next_goal: txt_(r.next_goal), decision_needed: txt_(r.decision_needed),
+    review_result: txt_(r.review_result), review_reason: txt_(r.review_reason),
+    review_improvement: txt_(r.review_improvement), review_learning: txt_(r.review_learning),
+    status: r.status, submitted_at: fmt_(r.submitted_at), updated_at: fmt_(r.updated_at)
+  };
+}
+
+function serializeEval_(e) {
+  return {
+    evaluation_id: String(e.evaluation_id), report_id: String(e.report_id), evaluator_id: String(e.evaluator_id),
+    score: e.score, comment: e.comment, evaluated_at: fmt_(e.evaluated_at)
+  };
+}
+
+// 空欄・未設定を空文字にする
+function txt_(v) {
+  return v === undefined || v === null ? '' : String(v);
+}
+
+function fmt_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm:ss');
+  return v === '' || v === undefined ? '' : String(v);
+}
+
+function fmtDate_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  return String(v).slice(0, 10);
+}
+
+function sheetRows_(name) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  const values = sh.getDataRange().getValues();
+  const headers = SHEET_DEFS[name];
+  const rows = [];
+  for (let i = 1; i < values.length; i++) {
+    if (values[i][0] === '') continue;
+    const o = { _row: i + 1 };
+    headers.forEach(function (h, j) { o[h] = values[i][j]; });
+    rows.push(o);
+  }
+  return rows;
+}
+
+function appendRow_(name, obj) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  sh.appendRow(SHEET_DEFS[name].map(function (h) { return obj[h] === undefined ? '' : obj[h]; }));
+}
+
+function updateRow_(name, rowNum, changes) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  const headers = SHEET_DEFS[name];
+  const range = sh.getRange(rowNum, 1, 1, headers.length);
+  const current = range.getValues()[0];
+  headers.forEach(function (h, j) { if (changes[h] !== undefined) current[j] = changes[h]; });
+  range.setValues([current]);
+}
+
+// ===== 店舗登録（店長名・管理者名）=====
+function listStores_() {
+  return sheetRows_('stores').map(function (s) {
+    return { store_name: txt_(s.store_name), manager_name: txt_(s.manager_name), admin_name: txt_(s.admin_name) };
+  });
+}
+
+// 店舗名称が一致する行を更新し、なければ追加する
+function saveStores_(req) {
+  const list = Array.isArray(req.stores) ? req.stores : [];
+  const existing = sheetRows_('stores');
+  const now = new Date();
+  let saved = 0;
+  list.forEach(function (s) {
+    const name = txt_(s.store_name).trim();
+    if (!name) return;
+    const changes = { manager_name: txt_(s.manager_name).trim(), admin_name: txt_(s.admin_name).trim(), updated_at: now };
+    const row = existing.find(function (x) { return String(x.store_name) === name; });
+    if (row) {
+      updateRow_('stores', row._row, changes);
+    } else {
+      appendRow_('stores', Object.assign({ store_name: name }, changes));
+    }
+    saved++;
+  });
+  return { saved: saved };
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
