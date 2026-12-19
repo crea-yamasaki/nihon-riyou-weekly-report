@@ -531,6 +531,7 @@ function listEvalResults_(req) {
     const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
     const groups = { rep: [], peer: [], store: [] };
+    const details = [];
     evals.filter(function (e) { return String(e.target_user_id) === tid; }).forEach(function (e) {
       const ev = byId[String(e.evaluator_id)];
       if (!ev) return;
@@ -542,7 +543,9 @@ function listEvalResults_(req) {
       const sc = scoresOf_(e.scores);
       const vals = Object.keys(sc).map(function (k) { return Number(sc[k]); }).filter(function (v) { return v >= 1 && v <= 4; });
       if (!vals.length) return;
-      groups[group].push(vals.reduce(function (a, b) { return a + b; }, 0) / vals.length);
+      const avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+      groups[group].push(avg);
+      details.push({ group: group, user_id: String(ev.user_id), name: txt_(ev.name), items: vals.length, avg: avg });
     });
     const stat = function (k) {
       const arr = groups[k];
@@ -555,6 +558,10 @@ function listEvalResults_(req) {
     return {
       user_id: tid, name: txt_(t.name), stores: myStores,
       rep: rep, peer: peer, store: store,
+      details: details.slice().sort(function (a, b) {
+        const o = { rep: 0, peer: 1, store: 2 };
+        return o[a.group] - o[b.group];
+      }),
       total: total, total100: total === null ? null : total / 4 * 100,
       partial: avail.length > 0 && avail.length < 3
     };
