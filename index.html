@@ -63,6 +63,7 @@
   .job-cell input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
   .item-card { border:1px solid var(--soft); padding:18px; margin-bottom:16px; }
   .item-head { display:grid; grid-template-columns:90px 1fr; gap:12px; }
+  .item-head-crit { grid-template-columns:70px 1fr 2fr; }
   .item-levels { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
   .item-card .field { margin-bottom:12px; }
   .item-card textarea { min-height:70px; font-size:14px; line-height:1.7; overflow:hidden; }
@@ -300,13 +301,17 @@
       <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="itemsBack">ホームへ戻る</button></div>
       <div class="title"><h2>評価項目管理</h2><span class="en">Evaluation Items</span></div>
       <div class="row">
-        <button class="btn sm" id="itemsAdd">行を追加</button>
         <button class="btn solid sm" id="itemsSave">保存</button>
         <button class="btn sm" id="itemsReload">再読込</button>
       </div>
       <div id="itemsMsg"></div>
       <div class="field"><label class="lb" for="itemsNote">説明（評価の決め方など）</label><textarea id="itemsNote"></textarea></div>
-      <div id="itemsBody"></div>
+      <h3 class="section-h">定性評価10項目</h3>
+      <div id="itemsQual"></div>
+      <div class="row"><button class="btn sm" id="addQual">定性の項目を追加</button></div>
+      <h3 class="section-h">部門別評価基準（No.1〜32）</h3>
+      <div id="itemsCrit"></div>
+      <div class="row"><button class="btn sm" id="addCrit">基準の項目を追加</button></div>
     </section>
   </main>
 </div>
@@ -869,13 +874,16 @@ async function deleteUser(u) {
 }
 
 // ===== N1：評価項目管理 =====
-function itemCardHtml(it = {}, id = '') {
+function itemCardHtml(it = {}, id = '', kind = '定性') {
+  const crit = kind === '基準';
   const area = (f, label) => `<div class="field"><label class="lb">${label}</label><textarea data-f="${f}">${esc(it[f] || '')}</textarea></div>`;
-  return `<div class="item-card" data-id="${esc(id)}">
-    <div class="item-head">
-      <div class="field"><label class="lb">No.</label><input data-f="no" value="${esc(it.no || '')}"></div>
-      <div class="field"><label class="lb">評価項目</label><input data-f="name" value="${esc(it.name || '')}"></div>
-    </div>
+  const inp = (f, label) => `<div class="field"><label class="lb">${label}</label><input data-f="${f}" value="${esc(it[f] || '')}"></div>`;
+  const head = crit
+    ? `<div class="item-head item-head-crit">${inp('no', 'No.')}${inp('group', '部門')}${inp('name', '評価項目')}</div>`
+    : `<div class="item-head">${inp('no', 'No.')}${inp('name', '評価項目')}</div>`;
+  const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
+  return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
+    ${head}
     <div class="item-levels">
       ${area('l1', '評価1｜大幅改善要')}
       ${area('l2', '評価2｜基準未達')}
@@ -883,8 +891,18 @@ function itemCardHtml(it = {}, id = '') {
       ${area('l4', '評価4｜期待以上')}
     </div>
     ${area('evidence', '確認資料・行動例')}
+    ${extra}
     <div class="item-foot"><button class="btn sm danger" data-rm="1">この項目を削除</button></div>
   </div>`;
+}
+
+// 項目を追加（種類ごとのセクションの末尾に）
+function addItemCard(kind) {
+  const box = $(kind === '基準' ? 'itemsCrit' : 'itemsQual');
+  box.insertAdjacentHTML('beforeend', itemCardHtml({}, '', kind));
+  const card = box.lastElementChild;
+  card.querySelectorAll('textarea').forEach(autosize);
+  card.querySelector('[data-f="name"]').focus();
 }
 
 // 入力内容に合わせて欄の高さを広げ、文章が途切れないようにする
@@ -895,20 +913,22 @@ function autosize(el) {
 
 async function loadItems() {
   showMsg($('itemsMsg'), '');
-  $('itemsBody').innerHTML = '';
+  $('itemsQual').innerHTML = '';
+  $('itemsCrit').innerHTML = '';
   try {
     const d = await api('listEvalItems', {}, '評価項目を読み込んでいます');
     $('itemsNote').value = d.note || '';
-    $('itemsBody').innerHTML = d.items.map(it => itemCardHtml(it, it.item_id)).join('');
-    document.querySelectorAll('#itemsBody textarea').forEach(autosize);
+    $('itemsQual').innerHTML = d.items.filter(it => it.kind !== '基準').map(it => itemCardHtml(it, it.item_id, '定性')).join('');
+    $('itemsCrit').innerHTML = d.items.filter(it => it.kind === '基準').map(it => itemCardHtml(it, it.item_id, '基準')).join('');
+    document.querySelectorAll('#view-items textarea').forEach(autosize);
   } catch (e) {
     showMsg($('itemsMsg'), e.message);
   }
 }
 
 function readItemRows() {
-  return [...document.querySelectorAll('#itemsBody .item-card')].map(card => {
-    const o = { item_id: card.dataset.id || '' };
+  return [...document.querySelectorAll('#view-items .item-card')].map(card => {
+    const o = { item_id: card.dataset.id || '', kind: card.dataset.kind || '定性' };
     card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
     return o;
   });
@@ -954,18 +974,14 @@ $('homeItems').addEventListener('click', () => {
   window.scrollTo({ top: 0 });
 });
 $('itemsBack').addEventListener('click', showHome);
-$('itemsAdd').addEventListener('click', () => {
-  $('itemsBody').insertAdjacentHTML('beforeend', itemCardHtml({}));
-  const card = $('itemsBody').lastElementChild;
-  card.querySelectorAll('textarea').forEach(autosize);
-  card.querySelector('[data-f="name"]').focus();
-});
+$('addQual').addEventListener('click', () => addItemCard('定性'));
+$('addCrit').addEventListener('click', () => addItemCard('基準'));
 $('itemsReload').addEventListener('click', loadItems);
 $('itemsSave').addEventListener('click', saveItems);
-$('itemsBody').addEventListener('click', e => {
+$('view-items').addEventListener('click', e => {
   if (e.target.dataset.rm !== undefined) e.target.closest('.item-card').remove();
 });
-$('itemsBody').addEventListener('input', e => {
+$('view-items').addEventListener('input', e => {
   if (e.target.tagName === 'TEXTAREA') autosize(e.target);
 });
 $('weekPick').addEventListener('change', loadReports);
