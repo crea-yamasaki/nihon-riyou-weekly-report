@@ -9,16 +9,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Shippori+Mincho+B1:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink:#111111;      /* 黒：本文・主要ボタン */
-    --bg:#D8D4CC;       /* 白（オフホワイト）：背景 */
-    --red:#8B2635;      /* 赤：サブ色（注意・未完了・選択中） */
-    --blue:#23436B;     /* 青：サブ色（見出し・項目名） */
-    --gold:#B8962E;     /* 金：区切り線・アクセント */
-    --sub:#5a5a5a;      /* 灰色：補足文 */
-    --line:#111111;
-    --soft:#B3ADA3;     /* 薄い灰色：表の罫線 */
-    --tint:#C8C3BA;     /* 少し濃いオフホワイト：選択行・強調 */
-    --r:3px; }
+    --bg:#ffffff;       /* 背景：白 */
+    --ink:#111111;      /* 基本文字：黒 */
+    --red:#8B2635;      /* 赤：枠線・注意・未完了 */
+    --blue:#23436B;     /* 青：枠線・見出し・通常ボタン */
+    --sub:#5a5a5a;      /* 補足文：灰色 */
+    --panel:#EFEFEF;    /* カード・入力欄：薄い灰色（白は背景のみ） */
+    --line:#9A9A9A;     /* 表の罫線：灰色 */
+    --soft:#C8C8C8;
+    --tint:#E2E2E2;     /* 選択行・見出し行 */
+    --gold:var(--red);
+    --r:6px; }
   * { box-sizing:border-box; }
   html, body { margin:0; }
   body {
@@ -30,7 +31,7 @@
   /* ヘッダー・ロゴ */
   header.top {
     display:flex; align-items:center; justify-content:space-between;
-    padding:12px 36px; border-bottom:3px solid var(--gold); background:var(--bg);
+    padding:12px 36px; border-bottom:2px solid var(--red); background:var(--bg);
     position:sticky; top:0; z-index:5;
   }
   .brand { display:flex; align-items:center; gap:12px; color:var(--ink); text-decoration:none; }
@@ -43,8 +44,8 @@
   main { max-width:1148px; margin:0 auto; padding:44px 24px 90px; } /* 中身の幅は約1100px（左右の余白24pxを含む） */
 
   /* 見出し */
-  .title { display:flex; align-items:baseline; gap:14px; border-bottom:2px solid var(--gold); padding-bottom:10px; margin:0 0 28px; }
-  .title h2 { margin:0; font-size:22px; font-weight:500; white-space:nowrap; color:var(--blue); }
+  .title { display:flex; align-items:baseline; gap:14px; border-bottom:2px solid var(--red); padding-bottom:10px; margin:0 0 28px; }
+  .title h2 { margin:0; font-size:22px; font-weight:600; white-space:nowrap; color:var(--ink); }
   .title .en { font-size:14px; color:var(--sub); font-weight:600; white-space:nowrap; }
 
   /* タブ */
@@ -53,10 +54,10 @@
     background:none; border:0; padding:10px 0; font:inherit; cursor:pointer; color:var(--sub);
     border-bottom:2px solid transparent; margin-bottom:-1px; letter-spacing:.08em;
   }
-  nav.tabs button.on { color:var(--blue); border-bottom-color:var(--red); font-weight:500; }
+  nav.tabs button.on { color:var(--ink); border-bottom-color:var(--red); font-weight:600; }
 
   /* 部品 */
-  .card { border:1px solid var(--line); padding:30px; }
+  .card { border:2px solid var(--red); background:var(--panel); border-radius:var(--r); padding:28px; }
   .row { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:18px; }
   .row.right { justify-content:flex-end; margin:0; }
   label.lb { display:block; font-size:13px; font-weight:500; margin-bottom:6px; letter-spacing:.06em; }
@@ -71,7 +72,7 @@
   .job-cell { display:grid; grid-template-columns:repeat(2, max-content); gap:4px 16px; font-size:13px; }
   .job-cell label { display:flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap; }
   .job-cell input[type=checkbox] { width:auto; accent-color:var(--blue); margin:0; }
-  .item-card { border:1px solid var(--soft); padding:18px; margin-bottom:16px; }
+  .item-card { border:2px solid var(--blue); background:var(--panel); border-radius:var(--r); padding:20px; margin-bottom:18px; }
   .item-head { display:grid; grid-template-columns:90px 1fr; gap:12px; }
   .item-head-crit { grid-template-columns:70px 1fr 2fr; }
   .item-levels { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
@@ -85,10 +86,10 @@
   input:disabled, textarea:disabled, select:disabled { background:var(--tint); color:var(--sub); }
   .btn {
     display:inline-block; font:inherit; font-size:14px; padding:10px 22px; border-radius:var(--r);
-    border:1px solid var(--blue); background:var(--bg); color:var(--blue); cursor:pointer; letter-spacing:.08em;
+    border:2px solid var(--blue); background:transparent; color:var(--ink); cursor:pointer; letter-spacing:.08em;
     transition:opacity .15s;
   }
-  .btn.solid { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .btn.solid { background:var(--blue); color:#ffffff; border-color:var(--blue); }
   .btn.sm { padding:7px 14px; font-size:13px; }
   .btn.danger { border-color:var(--red); color:var(--red); }
   .btn:hover:not(:disabled) { opacity:.72; }
@@ -99,11 +100,11 @@
   }
   .tag.none { border-style:dashed; color:var(--sub); border-color:var(--sub); }
   .tag.draft { color:var(--sub); border-color:var(--sub); }
-  .tag.sub { background:var(--red); color:var(--bg); border-color:var(--red); }
+  .tag.sub { background:var(--red); color:#ffffff; border-color:var(--red); }
   .tag.eval { background:var(--tint); }
   table { width:100%; border-collapse:collapse; }
   th, td { padding:13px 10px; border-bottom:1px solid var(--soft); text-align:left; vertical-align:middle; }
-  th { font-size:12px; letter-spacing:.12em; font-weight:600; color:var(--blue); background:var(--tint); border-bottom:1px solid var(--line); }
+  th { font-size:12px; letter-spacing:.12em; font-weight:600; color:var(--ink); background:var(--tint); border-bottom:2px solid var(--blue); }
   /* アカウント管理の一覧：項目ごとに縦線 */
   #tab-accounts table th, #tab-accounts table td { border-left:1px solid var(--soft); }
   #tab-accounts table th:last-child, #tab-accounts table td:last-child { border-right:1px solid var(--soft); }
@@ -111,6 +112,13 @@
   .muted { color:var(--sub); font-size:13px; }
   .pg-done { color:var(--blue); font-weight:700; }
   .pg-todo { color:var(--red); }
+  /* 評価を記入：項目ごとにカード表示 */
+  #evalInputBody tbody tr { display:grid; grid-template-columns:70px 1fr 2fr 120px; gap:10px 18px; align-items:start; background:var(--panel); border:2px solid var(--blue); border-radius:var(--r); padding:16px 18px; margin-bottom:14px; }
+  #evalInputBody tbody tr td { border:0; padding:0; }
+  #evalInputBody tbody tr[data-head-group] { display:block; background:none; border:0; padding:18px 0 4px; margin:0; }
+  #evalInputBody tbody tr[data-head-group] td { font-weight:700; color:var(--red); font-size:15px; }
+  #evalInputBody thead th { background:none; border-bottom:2px solid var(--red); }
+  #evalInputBody select { background:var(--bg); }
   #evalPdfArea { display:none; }
   @media print {
     body * { visibility:hidden; }
@@ -124,10 +132,10 @@
   .status-line { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:22px; }
   .status-line .muted { font-size:12px; }
   .field { margin-bottom:22px; }
-  .section-h { font-size:16px; font-weight:600; margin:40px 0 12px; color:var(--blue); border-left:4px solid var(--gold); padding-left:10px; }
+  .section-h { font-size:16px; font-weight:600; margin:40px 0 12px; color:var(--ink); border-left:4px solid var(--red); padding-left:10px; }
   .detail { margin-top:30px; border-top:1px solid var(--line); padding-top:22px; }
   .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
-  .box { white-space:pre-wrap; border:1px solid var(--soft); padding:12px 14px; min-height:44px; background:var(--bg); }
+  .box { white-space:pre-wrap; border:1px solid var(--soft); padding:12px 14px; min-height:44px; background:var(--panel); }
   .hidden { display:none !important; }
   .plan-day { margin-bottom:14px; }
   .plan-day textarea { min-height:72px; }
@@ -142,7 +150,7 @@
 
   /* ログイン直後のメニュー */
   .home-menu { max-width:560px; margin:70px auto; padding:0 22px; display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-  .home-menu .btn { width:100%; padding:22px 0; font-size:18px; }
+  .home-menu .btn { width:100%; padding:22px 0; font-size:18px; background:var(--panel); }
 
   /* ログイン */
   .login-wrap { max-width:400px; margin:90px auto; padding:0 22px; }
@@ -158,7 +166,7 @@
 
   /* ローディング */
   #loading {
-    position:fixed; inset:0; background:rgba(216,212,204,.94); z-index:100;
+    position:fixed; inset:0; background:rgba(255,255,255,.94); z-index:100;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
   }
   #loading.hidden { display:none; }
@@ -361,7 +369,7 @@
       <button class="btn sm" id="evalPastBtn">過去の評価を確認</button>
       <button class="btn sm hidden" id="evalBackCurrentBtn">現在の評価に戻る</button>
       <button class="btn sm hidden" id="evalStartBtn">次の評価期間を開始</button>
-      <button class="btn sm hidden" id="evalSeedBtn" style="background:#c00;border-color:#c00;color:var(--bg)">テスト用：全員分をランダムで入れる（後で削除）</button>
+      <button class="btn sm hidden" id="evalSeedBtn" style="background:var(--red);border-color:var(--red);color:#ffffff">テスト用：全員分をランダムで入れる（後で削除）</button>
       <button class="btn solid sm hidden" id="evalEndBtn">評価期間の終了</button>
     </div>
     <div id="evalPastBox" class="hidden" style="margin-top:12px"><label class="lb" for="evalPastSelect">過去の評価期間</label><select id="evalPastSelect" style="max-width:260px"></select></div>
