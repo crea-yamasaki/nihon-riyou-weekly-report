@@ -320,7 +320,8 @@
       </div>
       <div id="itemsCritPage" class="hidden">
         <div class="row"><button class="btn sm" id="backFromCrit">← 項目メニューへ</button></div>
-        <h3 class="section-h">定量評価（部門別評価基準 No.1〜32）</h3>
+        <div class="field" style="max-width:360px"><label class="lb" for="critDept">部門を選択</label><select id="critDept"></select></div>
+        <h3 class="section-h">定量評価（部門別評価基準）</h3>
         <div id="itemsCrit"></div>
         <div class="row"><button class="btn sm" id="addCrit">基準の項目を追加</button></div>
       </div>
@@ -889,9 +890,9 @@ async function deleteUser(u) {
 function itemCardHtml(it = {}, id = '', kind = '定性') {
   const crit = kind === '基準';
   const area = (f, label) => `<div class="field"><label class="lb">${label}</label><textarea data-f="${f}">${esc(it[f] || '')}</textarea></div>`;
-  const inp = (f, label) => `<div class="field"><label class="lb">${label}</label><input data-f="${f}" value="${esc(it[f] || '')}"></div>`;
+  const inp = (f, label, ro) => `<div class="field"><label class="lb">${label}</label><input data-f="${f}" value="${esc(it[f] || '')}" ${ro ? 'readonly' : ''}></div>`;
   const head = crit
-    ? `<div class="item-head item-head-crit">${inp('no', 'No.')}${inp('group', '部門')}${inp('name', '評価項目')}</div>`
+    ? `<div class="item-head item-head-crit">${inp('no', 'No.', true)}${inp('group', '部門')}${inp('name', '評価項目')}</div>`
     : `<div class="item-head">${inp('no', 'No.')}${inp('name', '評価項目')}</div>`;
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
   return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
@@ -911,9 +912,10 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
 // 項目を追加（種類ごとのセクションの末尾に）
 function addItemCard(kind) {
   const box = $(kind === '基準' ? 'itemsCrit' : 'itemsQual');
-  box.insertAdjacentHTML('beforeend', itemCardHtml({}, '', kind));
+  box.insertAdjacentHTML('beforeend', itemCardHtml(kind === '基準' ? { group: $('critDept').value } : {}, '', kind));
   const card = box.lastElementChild;
   card.querySelectorAll('textarea').forEach(autosize);
+  if (kind === '基準') { renumberCrit(); applyCritFilter(); }
   card.querySelector('[data-f="name"]').focus();
 }
 
@@ -933,6 +935,8 @@ async function loadItems() {
     $('itemsQual').innerHTML = d.items.filter(it => it.kind !== '基準').map(it => itemCardHtml(it, it.item_id, '定性')).join('');
     $('itemsCrit').innerHTML = d.items.filter(it => it.kind === '基準').map(it => itemCardHtml(it, it.item_id, '基準')).join('');
     document.querySelectorAll('#view-items textarea').forEach(autosize);
+    renumberCrit();
+    applyCritFilter();
   } catch (e) {
     showMsg($('itemsMsg'), e.message);
   }
@@ -995,7 +999,28 @@ function showItemsPage(page) {
   window.scrollTo({ top: 0 });
 }
 $('openQual').addEventListener('click', () => showItemsPage('qual'));
-$('openCrit').addEventListener('click', () => showItemsPage('crit'));
+// 定量評価：部門ごとに No.1〜4 を振り直し、選んだ部門の項目だけ表示する
+const CRIT_DEPTS = ['広報・求人', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動・イベント・サークル', '総務・経理'];
+function renumberCrit() {
+  const count = {};
+  document.querySelectorAll('#itemsCrit .item-card').forEach(card => {
+    const dept = card.querySelector('[data-f="group"]').value.trim();
+    count[dept] = (count[dept] || 0) + 1;
+    card.querySelector('[data-f="no"]').value = String(count[dept]);
+  });
+}
+function applyCritFilter() {
+  const dept = $('critDept').value;
+  document.querySelectorAll('#itemsCrit .item-card').forEach(card => {
+    card.classList.toggle('hidden', card.querySelector('[data-f="group"]').value.trim() !== dept);
+  });
+}
+$('critDept').innerHTML = CRIT_DEPTS.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+$('critDept').addEventListener('change', applyCritFilter);
+$('view-items').addEventListener('change', e => {
+  if (e.target.dataset.f === 'group') { renumberCrit(); applyCritFilter(); }
+});
+$('openCrit').addEventListener('click', () => { showItemsPage('crit'); applyCritFilter(); });
 $('backFromQual').addEventListener('click', () => showItemsPage('menu'));
 $('backFromCrit').addEventListener('click', () => showItemsPage('menu'));
 $('addQual').addEventListener('click', () => addItemCard('定性'));
@@ -1003,7 +1028,12 @@ $('addCrit').addEventListener('click', () => addItemCard('基準'));
 $('itemsReload').addEventListener('click', loadItems);
 $('itemsSave').addEventListener('click', saveItems);
 $('view-items').addEventListener('click', e => {
-  if (e.target.dataset.rm !== undefined) e.target.closest('.item-card').remove();
+  if (e.target.dataset.rm !== undefined) {
+    const card = e.target.closest('.item-card');
+    const crit = card.dataset.kind === '基準';
+    card.remove();
+    if (crit) renumberCrit();
+  }
 });
 $('view-items').addEventListener('input', e => {
   if (e.target.tagName === 'TEXTAREA') autosize(e.target);
