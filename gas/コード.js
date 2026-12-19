@@ -358,13 +358,16 @@ function findStaffEval_(evaluatorId, targetId) {
 function getStaffEval_(me, req) {
   staffTarget_(req.target_user_id);
   const row = findStaffEval_(me.user_id, req.target_user_id);
-  let scores = {};
+  let stored = {};
   if (row && txt_(row.scores)) {
-    try { scores = JSON.parse(txt_(row.scores)); } catch (e) { scores = {}; }
+    try { stored = JSON.parse(txt_(row.scores)) || {}; } catch (e) { stored = {}; }
   }
+  // 新しい形式は { scores, crit_selected }。古い形式は scores のみ
+  const isNew = !!(stored.scores && typeof stored.scores === 'object');
   return {
     target_user_id: String(req.target_user_id),
-    scores: scores,
+    scores: isNew ? stored.scores : stored,
+    crit_selected: isNew && Array.isArray(stored.crit_selected) ? stored.crit_selected : [],
     total: row ? Number(row.total) || 0 : 0,
     updated_at: row ? fmt_(row.updated_at) : ''
   };
@@ -382,10 +385,11 @@ function saveStaffEval_(me, req) {
     scores[k] = n;
     total += n;
   });
+  const critSelected = Array.isArray(req.crit_selected) ? req.crit_selected.map(String) : [];
   const obj = {
     target_user_id: String(req.target_user_id),
     evaluator_id: String(me.user_id),
-    scores: JSON.stringify(scores),
+    scores: JSON.stringify({ scores: scores, crit_selected: critSelected }),
     total: total,
     updated_at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')
   };
