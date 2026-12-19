@@ -218,7 +218,7 @@ function renameUserRefs_(oldId, newId) {
 function resetPassword_(req) {
   const u = findUser_(req.user_id);
   if (!u) throw new Error('not_found');
-  if (String(req.password || '').length < 8) throw new Error('password_too_short');
+  if (String(req.password || '').length < 4) throw new Error('password_too_short');
   const salt = 's_' + Utilities.getUuid();
   updateRow_('users', u._row, { salt: salt, password_hash: hashPassword_(salt, req.password), updated_at: new Date() });
   sheetRows_('sessions').forEach(function (s) {
@@ -334,7 +334,7 @@ function validateUserInput_(req, needPassword) {
   if (!req.user_id || !/^[A-Za-z0-9_.-]{3,32}$/.test(String(req.user_id))) throw new Error('invalid_user_id');
   if (!req.name) throw new Error('name_required');
   if (ROLES.indexOf(req.role) < 0) throw new Error('invalid_role');
-  if (needPassword && String(req.password || '').length < 8) throw new Error('password_too_short');
+  if (needPassword && String(req.password || '').length < 4) throw new Error('password_too_short');
 }
 
 function randomPassword_() {
