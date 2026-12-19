@@ -305,21 +305,16 @@
         <button class="btn sm" id="itemsReload">再読込</button>
       </div>
       <div id="itemsMsg"></div>
-      <div id="itemsMenuPage">
-        <div class="row">
-          <button class="btn solid" id="openQual">定性評価</button>
-          <button class="btn" id="openCrit">定量評価</button>
-        </div>
-        <div class="field"><label class="lb" for="itemsNote">説明（評価の決め方など）</label><textarea id="itemsNote"></textarea></div>
+      <div class="row">
+        <button class="btn solid" id="tabQual">定性評価</button>
+        <button class="btn" id="tabCrit">定量評価</button>
       </div>
       <div id="itemsQualPage" class="hidden">
-        <div class="row"><button class="btn sm" id="backFromQual">← 項目メニューへ</button></div>
         <h3 class="section-h">定性評価10項目</h3>
         <div id="itemsQual"></div>
         <div class="row"><button class="btn sm" id="addQual">定性の項目を追加</button></div>
       </div>
       <div id="itemsCritPage" class="hidden">
-        <div class="row"><button class="btn sm" id="backFromCrit">← 項目メニューへ</button></div>
         <div class="field" style="max-width:360px"><label class="lb" for="critDept">部門を選択</label><select id="critDept"></select></div>
         <h3 class="section-h">定量評価（部門別評価基準）</h3>
         <div id="itemsCrit"></div>
@@ -931,7 +926,6 @@ async function loadItems() {
   $('itemsCrit').innerHTML = '';
   try {
     const d = await api('listEvalItems', {}, '評価項目を読み込んでいます');
-    $('itemsNote').value = d.note || '';
     $('itemsQual').innerHTML = d.items.filter(it => it.kind !== '基準').map(it => itemCardHtml(it, it.item_id, '定性')).join('');
     $('itemsCrit').innerHTML = d.items.filter(it => it.kind === '基準').map(it => itemCardHtml(it, it.item_id, '基準')).join('');
     document.querySelectorAll('#view-items textarea').forEach(autosize);
@@ -952,7 +946,7 @@ function readItemRows() {
 
 async function saveItems() {
   try {
-    const d = await api('saveEvalItems', { note: $('itemsNote').value, items: readItemRows() }, '保存しています');
+    const d = await api('saveEvalItems', { items: readItemRows() }, '保存しています');
     await loadItems();
     showMsg($('itemsMsg'), `保存しました（${d.saved}件）`, true);
   } catch (e) {
@@ -986,19 +980,20 @@ $('backHome').addEventListener('click', showHome);
 $('homeItems').addEventListener('click', () => {
   $('view-home').classList.add('hidden');
   $('view-items').classList.remove('hidden');
-  showItemsPage('menu');
+  showItemsPage('qual');
   loadItems();
   window.scrollTo({ top: 0 });
 });
 $('itemsBack').addEventListener('click', showHome);
-// 評価項目管理の画面切り替え（menu / qual / crit）。両方の内容は常に読み込み、保存は全体を対象にする
+// 評価項目管理の画面切り替え（qual / crit）。両方の内容は常に読み込み、保存は全体を対象にする
 function showItemsPage(page) {
-  $('itemsMenuPage').classList.toggle('hidden', page !== 'menu');
   $('itemsQualPage').classList.toggle('hidden', page !== 'qual');
+  $('tabQual').className = page === 'qual' ? 'btn solid' : 'btn';
+  $('tabCrit').className = page === 'crit' ? 'btn solid' : 'btn';
   $('itemsCritPage').classList.toggle('hidden', page !== 'crit');
   window.scrollTo({ top: 0 });
 }
-$('openQual').addEventListener('click', () => showItemsPage('qual'));
+$('tabQual').addEventListener('click', () => showItemsPage('qual'));
 // 定量評価：部門ごとに No.1〜4 を振り直し、選んだ部門の項目だけ表示する
 const CRIT_DEPTS = ['広報・求人', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動・イベント・サークル', '総務・経理'];
 function renumberCrit() {
@@ -1020,9 +1015,7 @@ $('critDept').addEventListener('change', applyCritFilter);
 $('view-items').addEventListener('change', e => {
   if (e.target.dataset.f === 'group') { renumberCrit(); applyCritFilter(); }
 });
-$('openCrit').addEventListener('click', () => { showItemsPage('crit'); applyCritFilter(); });
-$('backFromQual').addEventListener('click', () => showItemsPage('menu'));
-$('backFromCrit').addEventListener('click', () => showItemsPage('menu'));
+$('tabCrit').addEventListener('click', () => { showItemsPage('crit'); applyCritFilter(); });
 $('addQual').addEventListener('click', () => addItemCard('定性'));
 $('addCrit').addEventListener('click', () => addItemCard('基準'));
 $('itemsReload').addEventListener('click', loadItems);
