@@ -99,6 +99,8 @@
   #tab-accounts table th:last-child, #tab-accounts table td:last-child { border-right:1px solid var(--soft); }
   tr.current td { background:var(--tint); }
   .muted { color:var(--sub); font-size:13px; }
+  .eval-chip { display:inline-block; margin:2px 6px 2px 0; padding:2px 8px; border:1px solid var(--line); font-size:12px; color:var(--sub); }
+  .eval-chip.done { border-color:#111; color:#111; }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
   .msg.err { border-color:#8b0000; color:#8b0000; }
   .msg.ok { background:var(--tint); }
@@ -333,12 +335,28 @@
       </div>
     </section>
     <!-- 店舗登録（N1） -->
-  <!-- 評価の確認（N1）：N2ごとの総合点 -->
+  <!-- 評価の確認（N1）：評価期間・進捗・総合点 -->
   <section id="view-eval-check" class="hidden">
     <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalCheckBack">ホームへ戻る</button></div>
     <div class="title"><h2>評価の確認</h2><span class="en">Evaluation Results</span></div>
-    <p class="muted" style="font-size:13px">評価者の区分ごとに平均し、代表（N1）40％・他の幹部（N2）20％・店長・現場（担当店舗の店長）40％で合算しています。4点満点です。</p>
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+      <div id="evalPeriodLabel" style="font-size:16px;margin-right:auto"></div>
+      <button class="btn sm" id="evalPastBtn">過去の評価を確認</button>
+      <button class="btn sm hidden" id="evalBackCurrentBtn">現在の評価に戻る</button>
+      <button class="btn sm hidden" id="evalStartBtn">次の評価期間を開始</button>
+      <button class="btn sm hidden" id="evalSeedBtn">テスト用：全員分をランダムで入れる</button>
+      <button class="btn solid sm hidden" id="evalEndBtn">評価期間の終了</button>
+    </div>
+    <div id="evalPastBox" class="hidden" style="margin-top:12px"><label class="lb" for="evalPastSelect">過去の評価期間</label><select id="evalPastSelect" style="max-width:260px"></select></div>
     <div id="evalCheckMsg"></div>
+    <div id="evalProgressSection">
+      <h3 class="section-h">評価の進捗</h3>
+      <p id="evalProgressSummary" class="muted" style="font-size:14px"></p>
+      <table><thead><tr><th>従業員（N2）</th><th>代表（N1）</th><th>他の幹部（N2）</th><th>店長・現場</th><th>進捗</th></tr></thead>
+        <tbody id="evalProgressBody"></tbody></table>
+    </div>
+    <h3 class="section-h" id="evalResultTitle">総合点</h3>
+    <p class="muted" style="font-size:13px">評価者の区分ごとに平均し、代表（N1）40％・他の幹部（N2）20％・店長・現場（担当店舗の店長）40％で合算しています。4点満点です。</p>
     <table><thead><tr><th>従業員（N2）</th><th>担当店舗</th><th>代表 40％</th><th>他の幹部 20％</th><th>店長・現場 40％</th><th>総合点</th><th>100点換算</th></tr></thead>
       <tbody id="evalCheckBody"></tbody></table>
   </section>
@@ -350,6 +368,7 @@
       <div class="field" style="max-width:360px"><label class="lb" for="evalTarget">評価対象者（従業員N2）</label><select id="evalTarget"></select></div>
       <button class="btn solid sm" id="evalSave" style="margin-left:auto">保存</button>
     </div>
+    <div id="evalInputPeriod" class="muted" style="margin-bottom:12px"></div>
     <div id="evalInputMsg"></div>
     <div id="evalInputBody"></div>
   </section>
@@ -441,6 +460,10 @@ function errorText(code) {
     invalid_credentials: 'IDまたはパスワードが違います',
     unauthorized: 'ログインの有効期限が切れました。再度ログインしてください',
     forbidden: '権限がありません',
+    no_open_period: '評価期間が開始されていません',
+    period_already_open: '評価期間は既に進行中です',
+    evaluation_incomplete: '未評価があるため、評価期間を終了できません',
+    bad_period: '評価期間の名前が不正です',
     user_id_exists: 'このIDは既に使われています',
     invalid_user_id: 'IDは半角英数字・._-で3〜32文字にしてください',
     invalid_role: '権限が不正です',
@@ -1265,16 +1288,46 @@ async function saveEval() {
   }
 }
 
-// ===== 評価の確認（N1）=====
+// ===== 評価の確認（N1）：評価期間・進捗・総合点 =====
 async function showEvalCheck() {
   setCrumbs(['ホーム', '評価の確認']);
   $('view-home').classList.add('hidden');
   $('view-eval-check').classList.remove('hidden');
   window.scrollTo({ top: 0 });
+  await loadEvalCheck(null);
+}
+function renderEvalChips(list) {
+  return list.map(e => `<span class="eval-chip${e.done ? ' done' : ''}">${e.done ? '✓' : '未'} ${esc(e.name)}</span>`).join('') || '<span class="muted">―</span>';
+}
+// past が無ければ現在の評価期間、あれば過去の評価期間を表示する
+async function loadEvalCheck(past) {
   showMsg($('evalCheckMsg'), '');
-  const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} <span class="muted">（${g.count}名）</span>`;
   try {
-    const rows = await api('listEvalResults', {}, '評価結果を集計しています');
+    const ov = await api('getEvalOverview', past ? { period: past } : {}, '評価状況を読み込んでいます');
+    const viewing = past || ov.period;
+    $('evalPeriodLabel').textContent = viewing ? `評価期間：${viewing}（${past ? '終了' : '進行中'}）` : '評価期間：未開始';
+    $('evalStartBtn').classList.toggle('hidden', !!past || ov.has_open);
+    $('evalEndBtn').classList.toggle('hidden', !!past || !ov.has_open);
+    $('evalEndBtn').disabled = !ov.complete;
+    $('evalSeedBtn').classList.toggle('hidden', !!past || !ov.has_open);
+    $('evalPastBtn').classList.toggle('hidden', !!past);
+    $('evalBackCurrentBtn').classList.toggle('hidden', !past);
+    $('evalPastBox').classList.toggle('hidden', !past);
+    $('evalProgressSection').classList.toggle('hidden', !!past);
+    $('evalPastSelect').innerHTML = ov.ended.map(p => `<option value="${esc(p)}" ${p === past ? 'selected' : ''}>${esc(p)}</option>`).join('');
+    if (!past) {
+      $('evalProgressSummary').textContent = !ov.has_open ? '評価期間が開始されていません。「次の評価期間を開始」を押してください。'
+        : (ov.complete ? 'すべての評価が完了しました。評価期間を終了できます。' : `未評価 ${ov.missing} 件（✓ 済 ／ 未 まだ）`);
+      $('evalProgressBody').innerHTML = ov.targets.map(t => `<tr>
+        <td>${esc(t.name)}（${esc(t.target_user_id)}）<div class="muted" style="font-size:12px">${esc(t.stores.join('、')) || '担当店舗なし'}</div></td>
+        <td>${renderEvalChips(t.rep)}</td><td>${renderEvalChips(t.peer)}</td><td>${renderEvalChips(t.store)}</td>
+        <td><b>${t.done}/${t.total}</b></td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">従業員（N2）が登録されていません</td></tr>';
+    }
+    $('evalResultTitle').textContent = `総合点${viewing ? `（${viewing}）` : ''}`;
+    if (!viewing) { $('evalCheckBody').innerHTML = ''; return; }
+    const rows = await api('listEvalResults', { period: viewing }, '評価結果を集計しています');
+    const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} <span class="muted">（${g.count}名）</span>`;
     $('evalCheckBody').innerHTML = rows.map(r => `<tr>
       <td>${esc(r.name)}（${esc(r.user_id)}）</td>
       <td>${esc(r.stores.join('、')) || '―'}</td>
@@ -1286,6 +1339,34 @@ async function showEvalCheck() {
     $('evalCheckBody').innerHTML = '';
     showMsg($('evalCheckMsg'), e.message);
   }
+}
+async function runEvalAction(action, text, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  try {
+    await api(action, {}, text);
+    await loadEvalCheck(null);
+  } catch (e) {
+    showMsg($('evalCheckMsg'), e.message);
+  }
+}
+$('evalStartBtn').addEventListener('click', () => runEvalAction('startEvalPeriod', '評価期間を開始しています', '次の評価期間を開始します。よろしいですか？'));
+$('evalEndBtn').addEventListener('click', () => runEvalAction('endEvalPeriod', '評価期間を終了しています', '評価期間を終了し、過去の評価に移します。よろしいですか？'));
+$('evalSeedBtn').addEventListener('click', () => runEvalAction('seedRandomEvals', 'テスト用の評価を入れています', 'テスト用：現在の評価期間の全員分を、ランダムな点数で入れます。よろしいですか？'));
+$('evalPastBtn').addEventListener('click', async () => {
+  try {
+    const ov = await api('getEvalOverview', {}, '評価期間を読み込んでいます');
+    if (!ov.ended.length) { showMsg($('evalCheckMsg'), '終了した評価期間がまだありません'); return; }
+    await loadEvalCheck(ov.ended[0]);
+  } catch (e) {
+    showMsg($('evalCheckMsg'), e.message);
+  }
+});
+$('evalBackCurrentBtn').addEventListener('click', () => loadEvalCheck(null));
+$('evalPastSelect').addEventListener('change', e => loadEvalCheck(e.target.value));
+
+async function loadEvalPeriodLabel() {
+  const p = await api('getEvalPeriod', {}, '評価期間を確認しています');
+  $('evalInputPeriod').textContent = p.period ? `評価期間：${p.period}（進行中）` : '評価期間が開始されていません（管理者が開始すると記入できます）';
 }
 
 // ===== 未保存の変更の確認 =====
@@ -1323,6 +1404,7 @@ $('homeEvalInput').addEventListener('click', async () => {
   showMsg($('evalInputMsg'), '');
   try {
     if (!evalItems) evalItems = (await api('listEvalItems', {}, '評価項目を読み込んでいます')).items;
+    await loadEvalPeriodLabel();
     await loadEvalTargets();
     await loadEvalFor(evalTargetId);
   } catch (e) {

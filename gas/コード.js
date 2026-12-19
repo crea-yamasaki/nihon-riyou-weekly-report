@@ -6,7 +6,8 @@ const SHEET_DEFS = {
   sessions: ['token', 'user_id', 'created_at', 'expires_at'],
   admin_replies: ['reply_id', 'user_id', 'week_start', 'reply', 'promise', 'replied_by', 'updated_at'],
   stores: ['store_name', 'manager_name', 'admin_name', 'updated_at'],
-  staff_evals: ['target_user_id', 'evaluator_id', 'scores', 'total', 'updated_at']
+  staff_evals: ['target_user_id', 'evaluator_id', 'scores', 'total', 'updated_at', 'period'],
+  eval_periods: ['period', 'status', 'started_at', 'ended_at']
 };
 const ROLES = ['N1', 'N2', 'N3'];
 const TZ = 'Asia/Tokyo';
@@ -68,6 +69,7 @@ function route_(req) {
   if (act === 'listEvalTargets') return evalTargetsFor_(me).map(publicUser_);
   if (act === 'getStaffEval') return getStaffEval_(me, req);
   if (act === 'saveStaffEval') return saveStaffEval_(me, req);
+  if (act === 'getEvalPeriod') return evalPeriodInfo_();
   // ここから下はN1（管理者）専用
   if (me.role !== 'N1') throw new Error('forbidden');
   switch (act) {
@@ -83,7 +85,11 @@ function route_(req) {
     case 'saveAdminReply': return saveAdminReply_(me, req);
     case 'listStores': return listStores_();
     case 'saveStores': return saveStores_(req);
-    case 'listEvalResults': return listEvalResults_();
+    case 'listEvalResults': return listEvalResults_(req);
+    case 'getEvalOverview': return evalOverview_(req);
+    case 'startEvalPeriod': return startEvalPeriod_();
+    case 'endEvalPeriod': return endEvalPeriod_();
+    case 'seedRandomEvals': return seedRandomEvals_();
     default: throw new Error('unknown_action');
   }
 }
@@ -365,54 +371,141 @@ function staffTarget_(me, userId) {
   if (!evalTargetsFor_(me).some(function (x) { return String(x.user_id) === String(userId); })) throw new Error('forbidden');
   return u;
 }
-function findStaffEval_(evaluatorId, targetId) {
+const JOB_TO_DEPT_ = {
+  '広報': '広報・求人', '人事': '人事', 'シフト': 'シフト', '店舗運営設計': '店舗運営設計',
+  '店舗運営管理': '店舗運営管理', '技術管理': '技術管理', '社内活動': '社内活動・イベント・サークル', '総務': '総務・経理'
+};
+
+// ===== 評価期間（半期：2026下期・2027上期など） =====
+function periodRows_() { ensureSheet_('eval_periods'); return sheetRows_('eval_periods'); }
+function openPeriod_() {
+  return periodRows_().find(function (p) { return txt_(p.status) === '進行中'; }) || null;
+}
+function periodKey_(name) {
+  const m = /^(\d{4})(上期|下期)$/.exec(name || '');
+  return m ? Number(m[1]) * 2 + (m[2] === '下期' ? 1 : 0) : 0;
+}
+// 直前の期間の次の半期を返す（最初は今日の日付から判断：7月以降は下期）
+function nextPeriodName_(last) {
+  if (!last) {
+    const parts = Utilities.formatDate(new Date(), TZ, 'yyyy M').split(' ');
+    return parts[0] + (Number(parts[1]) >= 7 ? '下期' : '上期');
+  }
+  const m = /^(\d{4})(上期|下期)$/.exec(last);
+  if (!m) throw new Error('bad_period');
+  return m[2] === '上期' ? m[1] + '下期' : (Number(m[1]) + 1) + '上期';
+}
+function nowStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
+function currentPeriodOrThrow_() {
+  const p = openPeriod_();
+  if (!p) throw new Error('no_open_period');
+  return txt_(p.period);
+}
+function evalPeriodInfo_() {
+  const p = openPeriod_();
+  return { period: p ? txt_(p.period) : '' };
+}
+function startEvalPeriod_() {
+  if (openPeriod_()) throw new Error('period_already_open');
+  let last = '';
+  periodRows_().forEach(function (p) {
+    const n = txt_(p.period);
+    if (periodKey_(n) > periodKey_(last)) last = n;
+  });
+  const name = nextPeriodName_(last);
+  appendRow_('eval_periods', { period: name, status: '進行中', started_at: nowStr_(), ended_at: '' });
+  return { period: name };
+}
+function endEvalPeriod_() {
+  const p = openPeriod_();
+  if (!p) throw new Error('no_open_period');
+  const prog = evalProgress_(txt_(p.period));
+  if (!prog.complete) throw new Error('evaluation_incomplete');
+  updateRow_('eval_periods', p._row, { status: '終了', ended_at: nowStr_() });
+  return { period: txt_(p.period) };
+}
+
+// ===== 評価の保存・読込（評価期間ごと） =====
+function findStaffEval_(evaluatorId, targetId, period) {
   ensureSheet_('staff_evals');
   return sheetRows_('staff_evals').find(function (x) {
-    return String(x.target_user_id) === String(targetId) && String(x.evaluator_id) === String(evaluatorId);
+    return String(x.target_user_id) === String(targetId) &&
+      String(x.evaluator_id) === String(evaluatorId) && txt_(x.period) === period;
   });
 }
 function getStaffEval_(me, req) {
   staffTarget_(me, req.target_user_id);
-  const row = findStaffEval_(me.user_id, req.target_user_id);
+  const open = openPeriod_();
+  const period = open ? txt_(open.period) : '';
+  const row = period ? findStaffEval_(me.user_id, req.target_user_id, period) : null;
   let stored = {};
   if (row && txt_(row.scores)) {
     try { stored = JSON.parse(txt_(row.scores)) || {}; } catch (e) { stored = {}; }
   }
-  // 新しい形式は { scores, crit_selected }。古い形式は scores のみ
   const isNew = !!(stored.scores && typeof stored.scores === 'object');
   return {
     target_user_id: String(req.target_user_id),
+    period: period,
     scores: isNew ? stored.scores : stored,
     crit_selected: isNew && Array.isArray(stored.crit_selected) ? stored.crit_selected : [],
     total: row ? Number(row.total) || 0 : 0,
     updated_at: row ? fmt_(row.updated_at) : ''
   };
 }
+function upsertStaffEval_(evaluatorId, targetId, period, scores, critSelected) {
+  let total = 0;
+  Object.keys(scores).forEach(function (k) { total += Number(scores[k]) || 0; });
+  const obj = {
+    target_user_id: String(targetId),
+    evaluator_id: String(evaluatorId),
+    period: period,
+    scores: JSON.stringify({ scores: scores, crit_selected: critSelected }),
+    total: total,
+    updated_at: nowStr_()
+  };
+  const row = findStaffEval_(evaluatorId, targetId, period);
+  if (row) updateRow_('staff_evals', row._row, obj);
+  else appendRow_('staff_evals', obj);
+}
 function saveStaffEval_(me, req) {
   staffTarget_(me, req.target_user_id);
+  const period = currentPeriodOrThrow_();
   const raw = req.scores && typeof req.scores === 'object' ? req.scores : {};
   const scores = {};
-  let total = 0;
   Object.keys(raw).forEach(function (k) {
     const v = raw[k];
     if (v === '' || v === null || v === undefined) return;
     const n = Number(v);
     if (n !== 1 && n !== 2 && n !== 3 && n !== 4) throw new Error('invalid_score');
     scores[k] = n;
-    total += n;
   });
   const critSelected = Array.isArray(req.crit_selected) ? req.crit_selected.map(String) : [];
-  const obj = {
-    target_user_id: String(req.target_user_id),
-    evaluator_id: String(me.user_id),
-    scores: JSON.stringify({ scores: scores, crit_selected: critSelected }),
-    total: total,
-    updated_at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')
-  };
-  const row = findStaffEval_(me.user_id, req.target_user_id);
-  if (row) updateRow_('staff_evals', row._row, obj);
-  else appendRow_('staff_evals', obj);
-  return { saved: Object.keys(scores).length, total: total };
+  upsertStaffEval_(me.user_id, req.target_user_id, period, scores, critSelected);
+  return { saved: Object.keys(scores).length, period: period };
+}
+
+// テスト用：現在の評価期間の、全員分の評価をランダムな点数で入れる
+function seedRandomEvals_() {
+  const period = currentPeriodOrThrow_();
+  const prog = evalProgress_(period);
+  const items = listEvalItems_().items;
+  const qual = items.filter(function (it) { return it.kind !== '基準'; });
+  const crit = items.filter(function (it) { return it.kind === '基準'; });
+  const rnd = function () { return 1 + Math.floor(Math.random() * 4); };
+  let count = 0;
+  prog.targets.forEach(function (t) {
+    const target = findUser_(t.target_user_id);
+    const depts = parseJobs_(target ? target.job_types : '').map(function (j) { return JOB_TO_DEPT_[j]; }).filter(Boolean);
+    const cs = crit.filter(function (it) { return depts.indexOf(it.group) >= 0; });
+    const critSelected = cs.map(function (it) { return it.item_id; });
+    t.rep.concat(t.peer, t.store).forEach(function (ev) {
+      const sc = {};
+      qual.concat(cs).forEach(function (it) { sc[it.item_id] = rnd(); });
+      upsertStaffEval_(ev.evaluator_id, t.target_user_id, period, sc, critSelected);
+      count++;
+    });
+  });
+  return { seeded: count, period: period };
 }
 
 // ===== 評価の確認（N1）：N2ごとの評価を、代表40％・他の幹部20％・店長・現場40％で合算 =====
@@ -423,13 +516,16 @@ function scoresOf_(raw) {
   if (txt_(raw)) { try { stored = JSON.parse(txt_(raw)) || {}; } catch (e) { stored = {}; } }
   return (stored.scores && typeof stored.scores === 'object') ? stored.scores : stored;
 }
-function listEvalResults_() {
+function listEvalResults_(req) {
   ensureSheet_('staff_evals');
+  const open = openPeriod_();
+  const period = req && req.period ? String(req.period) : (open ? txt_(open.period) : '');
+  if (!period) return [];
   const users = sheetRows_('users');
   const byId = {};
   users.forEach(function (u) { byId[String(u.user_id)] = u; });
   const stores = sheetRows_('stores');
-  const evals = sheetRows_('staff_evals');
+  const evals = sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; });
   return users.filter(function (u) { return u.role === 'N2' && isActive_(u); }).map(function (t) {
     const tid = String(t.user_id);
     const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
@@ -463,6 +559,59 @@ function listEvalResults_() {
       partial: avail.length > 0 && avail.length < 3
     };
   });
+}
+
+// 評価の進捗：対象N2ごとに、評価すべき人（代表・他のN2・店長）の済／未
+function evalProgress_(period) {
+  ensureSheet_('staff_evals');
+  const users = sheetRows_('users');
+  const active = users.filter(function (u) { return isActive_(u); });
+  const n1s = active.filter(function (u) { return u.role === 'N1'; });
+  const n2s = active.filter(function (u) { return u.role === 'N2'; });
+  const n3s = active.filter(function (u) { return u.role === 'N3'; });
+  const stores = sheetRows_('stores');
+  const done = {};
+  sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; }).forEach(function (e) {
+    if (Object.keys(scoresOf_(e.scores)).length) done[String(e.target_user_id) + '|' + String(e.evaluator_id)] = true;
+  });
+  const pick = function (list, tid, group) {
+    return list.map(function (ev) {
+      return { evaluator_id: String(ev.user_id), name: txt_(ev.name), group: group, done: !!done[tid + '|' + String(ev.user_id)] };
+    });
+  };
+  const targets = n2s.map(function (t) {
+    const tid = String(t.user_id);
+    const managed = stores.filter(function (s) { return String(s.admin_name) === tid; })
+      .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
+    const rep = pick(n1s, tid, 'rep');
+    const peer = pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer');
+    const store = pick(n3s.filter(function (x) { return managed.indexOf(txt_(x.store_name)) >= 0; }), tid, 'store');
+    const all = rep.concat(peer, store);
+    return {
+      target_user_id: tid, name: txt_(t.name), stores: managed,
+      rep: rep, peer: peer, store: store,
+      done: all.filter(function (x) { return x.done; }).length, total: all.length
+    };
+  });
+  const missing = targets.reduce(function (a, t) { return a + (t.total - t.done); }, 0);
+  return { period: period, targets: targets, missing: missing, complete: targets.length > 0 && missing === 0 };
+}
+
+// 評価期間の画面用：期間の状態・進捗・終了した期間の一覧
+function evalOverview_(req) {
+  const open = openPeriod_();
+  const rows = periodRows_();
+  const period = req && req.period ? String(req.period) : (open ? txt_(open.period) : '');
+  const rec = rows.find(function (p) { return txt_(p.period) === period; });
+  const status = rec ? txt_(rec.status) : '';
+  const ended = rows.filter(function (p) { return txt_(p.status) === '終了'; })
+    .map(function (p) { return txt_(p.period); })
+    .sort(function (a, b) { return periodKey_(b) - periodKey_(a); });
+  const prog = status === '進行中' ? evalProgress_(period) : { targets: [], missing: 0, complete: false };
+  return {
+    period: period, status: status, has_open: !!open, ended: ended,
+    targets: prog.targets, missing: prog.missing, complete: prog.complete
+  };
 }
 
 // ===== 共通 =====
