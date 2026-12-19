@@ -299,7 +299,7 @@
         </div>
         <div id="accountsMsg"></div>
         <table>
-          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>状態</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>メニュー</th><th>状態</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
         </table>
       </div>
@@ -362,6 +362,18 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxLteAW3XOEQEdxYKpTJqf8
 const TOKEN_KEY = 'nr_weekly_token';
 const ROLE_LABEL = { N1: '管理者', N2: '幹部', N3: '店長' };
 const STATUS_TAG = { '未提出': 'none', '下書き': 'draft', '提出済': 'sub', '評価済': 'eval' };
+// 表示するメニュー（アカウント管理でチェックしたものだけ、ログイン後に表示）
+const MENU_ITEMS = [
+  { key: 'weekly', label: '週報の確認' },
+  { key: 'eval', label: '評価の確認' },
+  { key: 'accounts', label: 'アカウント管理' },
+  { key: 'items', label: '評価項目管理' },
+  { key: 'stores', label: '店舗登録' }
+];
+// メニューの初期値（まだ設定がないアカウント用）：管理者は全部、それ以外は週報のみ
+function defaultMenus(role) {
+  return role === 'N1' ? MENU_ITEMS.map(m => m.key) : ['weekly'];
+}
 const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動', '総務'];
 
 let me = null;
@@ -473,9 +485,13 @@ function enterApp() {
 function showHome() {
   setCrumbs(['ホーム']);
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
-  $('homeAccounts').classList.toggle('hidden', me.role !== 'N1');
-  $('homeItems').classList.toggle('hidden', me.role !== 'N1');
-  $('homeStores').classList.toggle('hidden', me.role !== 'N1');
+  // チェックされたメニューだけ表示する
+  const menus = me.menus || defaultMenus(me.role);
+  $('homeWeekly').classList.toggle('hidden', !menus.includes('weekly'));
+  $('homeEval').classList.toggle('hidden', !menus.includes('eval'));
+  $('homeAccounts').classList.toggle('hidden', !menus.includes('accounts'));
+  $('homeItems').classList.toggle('hidden', !menus.includes('items'));
+  $('homeStores').classList.toggle('hidden', !menus.includes('stores'));
   $('view-items').classList.add('hidden');
   $('view-stores').classList.add('hidden');
   $('view-home').classList.remove('hidden');
@@ -784,7 +800,7 @@ function toggleReviewMode() {
 async function loadUsers() {
   const body = $('accountsBody');
   showMsg($('accountsMsg'), '');
-  body.innerHTML = `<tr><td colspan="6"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
+  body.innerHTML = `<tr><td colspan="7"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
     userRows = await api('listUsers', {}, 'アカウントを読み込んでいます');
     body.innerHTML = userRows.map((u, i) => `
@@ -793,6 +809,7 @@ async function loadUsers() {
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}</td>
         <td>${u.role === 'N1' ? '<span class="muted">―</span>' : `<div class="job-cell">${JOB_TYPES.map(j => `<label><input type="checkbox" data-job="${i}" value="${esc(j)}" ${(u.job_types || []).includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}</div>`}</td>
+        <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
         <td>${u.is_active ? '有効' : '<span class="muted">無効</span>'}</td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
@@ -899,6 +916,21 @@ async function saveJobTypes(i, box) {
     const updated = await api('updateUser', { user_id: u.user_id, job_types: jobs }, '職種を保存しています');
     u.job_types = (updated && updated.job_types) || jobs;
     showMsg($('accountsMsg'), '職種を保存しました', true);
+  } catch (e) {
+    box.checked = !box.checked;
+    showMsg($('accountsMsg'), e.message);
+  }
+}
+
+// 一覧のメニューチェックを変更したとき、その行のメニューをまとめて保存
+async function saveMenus(i, box) {
+  const u = userRows[i];
+  const row = box.closest('tr');
+  const menus = [...row.querySelectorAll('input[data-menu]:checked')].map(el => el.value);
+  try {
+    const updated = await api('updateUser', { user_id: u.user_id, menus: menus }, 'メニューを保存しています');
+    u.menus = (updated && updated.menus) || menus;
+    showMsg($('accountsMsg'), 'メニューを保存しました', true);
   } catch (e) {
     box.checked = !box.checked;
     showMsg($('accountsMsg'), e.message);
@@ -1163,6 +1195,7 @@ $('reportsBody').addEventListener('click', e => {
 });
 $('accountsBody').addEventListener('change', e => {
   if (e.target.dataset.job !== undefined) saveJobTypes(Number(e.target.dataset.job), e.target);
+  if (e.target.dataset.menu !== undefined) saveMenus(Number(e.target.dataset.menu), e.target);
 });
 $('accountsBody').addEventListener('click', e => {
   const t = e.target;
