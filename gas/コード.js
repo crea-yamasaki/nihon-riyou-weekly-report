@@ -64,6 +64,10 @@ function route_(req) {
   if (act === 'getMyReport') return getMyReport_(me, req.week_start);
   if (act === 'saveMyReport') return saveMyReport_(me, req);
   if (act === 'listMyReports') return listMyReports_(me);
+  // 評価を記入：対象者の一覧・評価（N1は全N2、N3は自分の店舗の店舗管理者）
+  if (act === 'listEvalTargets') return evalTargetsFor_(me).map(publicUser_);
+  if (act === 'getStaffEval') return getStaffEval_(me, req);
+  if (act === 'saveStaffEval') return saveStaffEval_(me, req);
   // ここから下はN1（管理者）専用
   if (me.role !== 'N1') throw new Error('forbidden');
   switch (act) {
@@ -79,8 +83,6 @@ function route_(req) {
     case 'saveAdminReply': return saveAdminReply_(me, req);
     case 'listStores': return listStores_();
     case 'saveStores': return saveStores_(req);
-    case 'getStaffEval': return getStaffEval_(me, req);
-    case 'saveStaffEval': return saveStaffEval_(me, req);
     default: throw new Error('unknown_action');
   }
 }
@@ -344,9 +346,22 @@ function ensureSheet_(name) {
   }
   return sh;
 }
-function staffTarget_(userId) {
+// 評価対象者：N1は有効なN2全員、N3は自分の店舗の店舗管理者（N2）だけ
+function evalTargetsFor_(me) {
+  const n2 = sheetRows_('users').filter(function (u) { return u.role === 'N2' && isActive_(u); });
+  if (me.role === 'N1') return n2;
+  if (me.role !== 'N3') return [];
+  const store = txt_(me.store_name);
+  if (!store) return [];
+  const st = sheetRows_('stores').find(function (s) { return txt_(s.store_name) === store; });
+  if (!st) return [];
+  const adminId = txt_(st.admin_name);
+  return n2.filter(function (u) { return String(u.user_id) === adminId; });
+}
+function staffTarget_(me, userId) {
   const u = findUser_(userId);
   if (!u || u.role !== 'N2' || !isActive_(u)) throw new Error('not_found');
+  if (!evalTargetsFor_(me).some(function (x) { return String(x.user_id) === String(userId); })) throw new Error('forbidden');
   return u;
 }
 function findStaffEval_(evaluatorId, targetId) {
@@ -356,7 +371,7 @@ function findStaffEval_(evaluatorId, targetId) {
   });
 }
 function getStaffEval_(me, req) {
-  staffTarget_(req.target_user_id);
+  staffTarget_(me, req.target_user_id);
   const row = findStaffEval_(me.user_id, req.target_user_id);
   let stored = {};
   if (row && txt_(row.scores)) {
@@ -373,7 +388,7 @@ function getStaffEval_(me, req) {
   };
 }
 function saveStaffEval_(me, req) {
-  staffTarget_(req.target_user_id);
+  staffTarget_(me, req.target_user_id);
   const raw = req.scores && typeof req.scores === 'object' ? req.scores : {};
   const scores = {};
   let total = 0;
