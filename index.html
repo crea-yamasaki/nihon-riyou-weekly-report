@@ -1023,12 +1023,16 @@ async function loadStores() {
   }
   const byName = Object.fromEntries((saved || []).map(s => [s.store_name, s]));
   const active = (users || []).filter(u => u.is_active);
-  // 値はアカウントのID（同じ名前の人がいても区別できる）
-  const options = selected => {
-    const opts = active.map(u => `<option value="${esc(u.user_id)}" ${u.user_id === selected ? 'selected' : ''}>${esc(u.name)}（${esc(u.user_id)}）</option>`);
-    if (selected && !active.some(u => u.user_id === selected)) {
-      // 登録のない値（削除済みなど）も消えないように残す
-      opts.unshift(`<option value="${esc(selected)}" selected>${esc(selected)}（未登録）</option>`);
+  // 値はアカウントのID（同じ名前の人がいても区別できる）。役割ごとに候補を絞る
+  const label = u => `${u.name}（${u.user_id}）`;
+  const options = (selected, role) => {
+    const list = active.filter(u => u.role === role);
+    const opts = list.map(u => `<option value="${esc(u.user_id)}" ${u.user_id === selected ? 'selected' : ''}>${esc(label(u))}</option>`);
+    if (selected && !list.some(u => u.user_id === selected)) {
+      // 候補外の既存の値は消さずに残す（別の役割・無効化されたアカウントなど）
+      const other = (users || []).find(u => u.user_id === selected);
+      const text = other ? label(other) : `${selected}（未登録）`;
+      opts.unshift(`<option value="${esc(selected)}" selected>${esc(text)}</option>`);
     }
     return '<option value="">（未選択）</option>' + opts.join('');
   };
@@ -1036,8 +1040,8 @@ async function loadStores() {
     const s = byName[n] || {};
     return `<tr>
       <td>${esc(n)}</td>
-      <td><select data-store="${esc(n)}" data-f="manager_name">${options(s.manager_name || '')}</select></td>
-      <td><select data-store="${esc(n)}" data-f="admin_name">${options(s.admin_name || '')}</select></td>
+      <td><select data-store="${esc(n)}" data-f="manager_name">${options(s.manager_name || '', 'N3')}</select></td>
+      <td><select data-store="${esc(n)}" data-f="admin_name">${options(s.admin_name || '', 'N2')}</select></td>
     </tr>`;
   }).join('');
 }
