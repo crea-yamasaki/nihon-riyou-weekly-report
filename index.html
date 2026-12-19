@@ -301,7 +301,7 @@
         </div>
         <div id="accountsMsg"></div>
         <table>
-          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>メニュー</th><th>状態</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>メニュー</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
         </table>
       </div>
@@ -711,7 +711,7 @@ async function loadReports() {
   try {
     reportRows = await api('listWeeklyReports', { week_start: mondayOf($('weekPick').value) }, '週報を読み込んでいます');
     if (!reportRows.length) {
-      body.innerHTML = '<tr><td colspan="7" class="muted">従業員（N2）が登録されていません</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="muted">従業員（N2）が登録されていません</td></tr>';
       $('monthlyBanner').innerHTML = '';
       return;
     }
@@ -805,7 +805,7 @@ function toggleReviewMode() {
 async function loadUsers() {
   const body = $('accountsBody');
   showMsg($('accountsMsg'), '');
-  body.innerHTML = `<tr><td colspan="7"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
+  body.innerHTML = `<tr><td colspan="6"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
     userRows = await api('listUsers', {}, 'アカウントを読み込んでいます');
     body.innerHTML = userRows.map((u, i) => `
@@ -814,8 +814,7 @@ async function loadUsers() {
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}${u.role === 'N3' ? `<br><select data-store-assign="${i}" style="width:200px;margin-top:6px">${storeOptions(u.store_name)}</select>` : ''}</td>
         <td>${u.role === 'N1' ? '<span class="muted">―</span>' : `<div class="job-cell">${JOB_TYPES.map(j => `<label><input type="checkbox" data-job="${i}" value="${esc(j)}" ${(u.job_types || []).includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}</div>`}</td>
-        <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
-        <td>${u.is_active ? '有効' : '<span class="muted">無効</span>'}</td>
+        <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id && m.key !== 'weekly_input' ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
           <button class="btn sm" data-reset="${i}">PW再設定</button>
