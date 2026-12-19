@@ -112,6 +112,12 @@
   .plan-day label.lb { margin-bottom:4px; }
   .plan-day .box { min-height:36px; }
 
+  /* パンくず */
+  .crumbs { font-size:13px; color:var(--sub); padding:14px 36px 0; }
+  .crumbs a { color:var(--ink); text-decoration:underline; }
+  .crumbs span.cur { color:var(--ink); font-weight:500; }
+  @media (max-width: 640px) { .crumbs { padding:14px 22px 0; } }
+
   /* ログイン直後のメニュー */
   .home-menu { max-width:400px; margin:70px auto; padding:0 22px; display:flex; flex-direction:column; gap:18px; }
   .home-menu .btn { width:100%; padding:22px 0; font-size:18px; }
@@ -206,6 +212,7 @@
       <button class="link" id="logoutBtn">ログアウト</button>
     </div>
   </header>
+  <nav class="crumbs" id="crumbs"></nav>
 
   <main>
     <!-- ログイン直後のメニュー（N1・N2共通） -->
@@ -432,6 +439,16 @@ async function api(action, payload = {}, text = '読み込み中です') {
   }
 }
 
+// ===== パンくず =====
+function setCrumbs(labels) {
+  $('crumbs').innerHTML = labels.map((t, i) => (i === 0 && labels.length > 1)
+    ? `<a href="#" data-home="1">${esc(t)}</a>`
+    : `<span class="cur">${esc(t)}</span>`).join(' › ');
+}
+$('crumbs').addEventListener('click', e => {
+  if (e.target.dataset.home) { e.preventDefault(); showHome(); }
+});
+
 // ===== 画面切り替え =====
 function showLogin() {
   $('app').classList.add('hidden');
@@ -455,6 +472,7 @@ function enterApp() {
 
 // ログイン直後のメニュー（週報・評価）
 function showHome() {
+  setCrumbs(['ホーム']);
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
   $('homeAccounts').classList.toggle('hidden', me.role !== 'N1');
   $('homeItems').classList.toggle('hidden', me.role !== 'N1');
@@ -468,6 +486,7 @@ function showHome() {
 
 // 「週報」：従来のTOP画面（権限ごと）を開く
 function openWeekly() {
+  setCrumbs(['ホーム', me.role === 'N1' ? '週報の確認' : '週報の記入']);
   $('view-home').classList.add('hidden');
   $('view-n1').classList.toggle('hidden', me.role !== 'N1');
   $('view-n2').classList.toggle('hidden', me.role !== 'N2');
@@ -656,6 +675,7 @@ async function loadHistory() {
 let currentTab = 'reports';
 function switchTab(name) {
   currentTab = name;
+  if (me && me.role === 'N1') setCrumbs(['ホーム', name === 'accounts' ? 'アカウント管理' : '週報の確認']);
   $('tab-reports').classList.toggle('hidden', name !== 'reports');
   $('tab-accounts').classList.toggle('hidden', name !== 'accounts');
   if (name === 'reports') loadReports();
@@ -980,6 +1000,7 @@ const STORE_NAMES = [
 ];
 
 function showStores() {
+  setCrumbs(['ホーム', '店舗登録']);
   $('view-home').classList.add('hidden');
   $('view-stores').classList.remove('hidden');
   window.scrollTo({ top: 0 });
@@ -1049,6 +1070,7 @@ $('homeAccounts').addEventListener('click', () => {
 });
 $('backHome').addEventListener('click', showHome);
 $('homeItems').addEventListener('click', () => {
+  setCrumbs(['ホーム', '評価項目管理']);
   $('view-home').classList.add('hidden');
   $('view-items').classList.remove('hidden');
   showItemsPage('qual');
