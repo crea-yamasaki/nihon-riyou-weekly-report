@@ -506,8 +506,8 @@ function showHome() {
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
   // チェックされたメニューだけ表示する
   const menus = me.menus || defaultMenus(me.role);
-  // 週報ボタン：管理者は「週報の確認」、それ以外は「週報の記入」のチェックで表示（従来の「週報」のチェックも有効）
-  const weeklyOn = me.role === 'N1' ? menus.includes('weekly') : (menus.includes('weekly_input') || menus.includes('weekly'));
+  // 週報ボタン：管理者は「週報の確認」、それ以外は「週報の記入」のチェックだけで表示する
+  const weeklyOn = me.role === 'N1' ? menus.includes('weekly') : menus.includes('weekly_input');
   $('homeWeekly').classList.toggle('hidden', !weeklyOn);
   $('homeEval').classList.toggle('hidden', !menus.includes('eval'));
   $('homeAccounts').classList.toggle('hidden', !menus.includes('accounts'));
