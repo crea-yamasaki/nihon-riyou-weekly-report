@@ -721,7 +721,7 @@ async function loadUsers() {
         <td>${esc(u.user_id)}</td>
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}</td>
-        <td><div class="job-cell">${JOB_TYPES.map(j => `<label><input type="checkbox" data-job="${i}" value="${esc(j)}" ${(u.job_types || []).includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}</div></td>
+        <td>${u.role === 'N1' ? '<span class="muted">―</span>' : `<div class="job-cell">${JOB_TYPES.map(j => `<label><input type="checkbox" data-job="${i}" value="${esc(j)}" ${(u.job_types || []).includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}</div>`}</td>
         <td>${u.is_active ? '有効' : '<span class="muted">無効</span>'}</td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
