@@ -1144,14 +1144,28 @@ async function saveStores() {
 }
 
 // ===== 評価を記入（N1）：N2の従業員を4段階で評価 =====
+// 職種（job_types）と定量評価の部門の対応
+const JOB_TO_DEPT = {
+  '広報': '広報・求人', '人事': '人事', 'シフト': 'シフト', '店舗運営設計': '店舗運営設計',
+  '店舗運営管理': '店舗運営管理', '技術管理': '技術管理', '社内活動': '社内活動・イベント・サークル', '総務': '総務・経理'
+};
+let evalTargets = [];   // 評価対象者（有効なN2）
+
+// 1行：項目・評価1〜4の内容をすべて並べ、最後に評価プルダウン
 function evalRowHtml(it, withGroup) {
   const isCrit = it.kind === '基準';
-  return `<tr${isCrit ? ` data-crit-row="${esc(it.item_id)}" class="hidden"` : ''}>
+  const levels = [1, 2, 3, 4].map(n => `<div data-level="${n}">${n}：${esc(it['l' + n])}</div>`).join('');
+  const extras = [
+    it.evidence ? `根拠：${esc(it.evidence)}` : '',
+    it.metric ? `数値指標：${esc(it.metric)}` : '',
+    it.indicator ? `指標：${esc(it.indicator)}` : ''
+  ].filter(Boolean).map(t => `<div class="muted" style="font-size:12px">${t}</div>`).join('');
+  return `<tr${isCrit ? ` data-crit-row="${esc(it.item_id)}" data-crit-group="${esc(it.group)}" class="hidden"` : ''}>
     ${withGroup ? `<td class="muted">${esc(it.group)}</td>` : ''}
     <td>${esc(it.no)}</td>
     <td>${esc(it.name)}</td>
+    <td style="font-size:13px;line-height:1.7">${levels}${extras}</td>
     <td style="width:110px"><select data-eval-item="${esc(it.item_id)}" data-kind="${isCrit ? 'crit' : 'qual'}"><option value="">未選択</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
-    <td style="font-size:13px;line-height:1.7">${[1, 2, 3, 4].map(n => `<div data-level="${n}">${n}：${esc(it['l' + n])}</div>`).join('')}${it.evidence ? `<div class="muted" style="font-size:12px">根拠：${esc(it.evidence)}</div>` : ''}${it.metric ? `<div class="muted" style="font-size:12px">数値指標：${esc(it.metric)}</div>` : ''}${it.indicator ? `<div class="muted" style="font-size:12px">指標：${esc(it.indicator)}</div>` : ''}</td>
   </tr>`;
 }
 function renderEvalForm() {
@@ -1160,15 +1174,20 @@ function renderEvalForm() {
   $('evalInputBody').innerHTML = `
     <div id="evalTotal"></div>
     <h3 class="section-h">定性評価</h3>
-    <table><thead><tr><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>評価の内容（1〜4）</th></tr></thead>
+    <table><thead><tr><th style="width:60px">No.</th><th>項目</th><th>評価の内容（1〜4）</th><th style="width:110px">評価</th></tr></thead>
       <tbody>${qual.map(it => evalRowHtml(it, false)).join('')}</tbody></table>
     <h3 class="section-h">定量評価</h3>
-    <p class="muted" style="font-size:13px">評価する項目にチェックを入れてください。チェックした項目だけ下に表示されます。</p>
-    <div class="job-cell" style="margin-bottom:18px">${crit.map(it => `<label><input type="checkbox" data-crit-pick="${esc(it.item_id)}">${esc(it.group)}｜No.${esc(it.no)} ${esc(it.name)}</label>`).join('')}</div>
-    <table><thead><tr><th>部門</th><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>評価の内容（1〜4）</th></tr></thead>
+    <table><thead><tr><th>部門</th><th style="width:60px">No.</th><th>項目</th><th>評価の内容（1〜4）</th><th style="width:110px">評価</th></tr></thead>
       <tbody>${crit.map(it => evalRowHtml(it, true)).join('')}</tbody></table>`;
 }
-// 選んだ段階の基準を表示し、合計点を更新する（単純合計）
+// 定量評価：対象者の職種にあたる部門の項目だけ表示する
+function applyCritFilter(jobTypes) {
+  const depts = new Set((jobTypes || []).map(j => JOB_TO_DEPT[j]).filter(Boolean));
+  document.querySelectorAll('#evalInputBody tr[data-crit-row]').forEach(tr => {
+    tr.classList.toggle('hidden', !depts.has(tr.dataset.critGroup));
+  });
+}
+// 選んだ段階の強調と、合計点の更新
 function updateEvalRows() {
   document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => {
     const v = Number(sel.value);
@@ -1188,25 +1207,17 @@ function recalcEval() {
   const el = $('evalTotal');
   if (el) el.innerHTML = `<div style="border:1px solid var(--line);padding:14px 18px;margin-bottom:24px;font-size:15px">定性 <b>${qs}</b> / ${qm}　　定量 <b>${cs}</b> / ${cm}　　<span style="font-size:18px">合計点 <b>${qs + cs}</b> / ${qm + cm}</span></div>`;
 }
-function toggleCritRow(cb) {
-  const row = document.querySelector(`#evalInputBody tr[data-crit-row="${CSS.escape(cb.dataset.critPick)}"]`);
-  if (row) row.classList.toggle('hidden', !cb.checked);
-}
-function applyEvalScores(scores, selected) {
+function applyEvalScores(scores) {
   document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => {
     const v = scores[sel.dataset.evalItem];
     sel.value = v ? String(v) : '';
-  });
-  document.querySelectorAll('#evalInputBody input[data-crit-pick]').forEach(cb => {
-    cb.checked = (selected || []).includes(cb.dataset.critPick);
-    toggleCritRow(cb);
   });
   updateEvalRows();
 }
 async function loadEvalTargets() {
   const users = await api('listUsers', {}, '従業員を読み込んでいます');
-  const n2 = users.filter(u => u.role === 'N2' && u.is_active);
-  $('evalTarget').innerHTML = '<option value="">選択してください</option>' + n2.map(u => `<option value="${esc(u.user_id)}">${esc(u.name)}（${esc(u.user_id)}）</option>`).join('');
+  evalTargets = users.filter(u => u.role === 'N2' && u.is_active);
+  $('evalTarget').innerHTML = '<option value="">選択してください</option>' + evalTargets.map(u => `<option value="${esc(u.user_id)}">${esc(u.name)}（${esc(u.user_id)}）</option>`).join('');
   $('evalTarget').value = evalTargetId;
 }
 async function loadEvalFor(userId) {
@@ -1214,10 +1225,12 @@ async function loadEvalFor(userId) {
   showMsg($('evalInputMsg'), '');
   if (!userId) { $('evalInputBody').innerHTML = ''; unsaved = false; return; }
   if (!evalItems) return;
+  const target = evalTargets.find(u => u.user_id === userId);
   try {
     const d = await api('getStaffEval', { target_user_id: userId }, '評価を読み込んでいます');
     renderEvalForm();
-    applyEvalScores(d.scores || {}, d.crit_selected || []);
+    applyCritFilter(target ? target.job_types : []);
+    applyEvalScores(d.scores || {});
     unsaved = false;
     if (d.updated_at) showMsg($('evalInputMsg'), `前回の保存：${d.updated_at}`, true);
   } catch (e) {
@@ -1228,7 +1241,8 @@ async function saveEval() {
   if (!evalTargetId) { showMsg($('evalInputMsg'), '評価対象者を選択してください'); return; }
   const scores = {};
   document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => { scores[sel.dataset.evalItem] = sel.value; });
-  const crit_selected = [...document.querySelectorAll('#evalInputBody input[data-crit-pick]:checked')].map(cb => cb.dataset.critPick);
+  // 表示中の定量項目のID
+  const crit_selected = [...document.querySelectorAll('#evalInputBody tr[data-crit-row]:not(.hidden)')].map(tr => tr.dataset.critRow);
   try {
     await api('saveStaffEval', { target_user_id: evalTargetId, scores, crit_selected }, '保存しています');
     unsaved = false;
@@ -1257,7 +1271,6 @@ function markDirty(e) {
 });
 $('evalInputBody').addEventListener('change', e => {
   if (e.target.matches('select[data-eval-item]')) { unsaved = true; updateEvalRows(); }
-  if (e.target.matches('input[data-crit-pick]')) { unsaved = true; toggleCritRow(e.target); updateEvalRows(); }
 });
 
 // ===== イベント =====

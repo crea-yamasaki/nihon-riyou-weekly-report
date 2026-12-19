@@ -128,5 +128,6 @@ N1だけが呼べるアクションです。
 - 新しい操作（N1だけが呼べます）
   - `getStaffEval`：`target_user_id`（N2の従業員）の評価を返します。`scores`（項目ID→1〜4）、`crit_selected`（表示する定量項目のID）、`total`、`updated_at` を含みます。
   - `saveStaffEval`：`target_user_id`、`scores`、`crit_selected` を受け取り、評価者（ログイン中の管理者）ごとに保存します。値は1〜4の整数のみ、空は未選択として扱います。合計 `total` はサーバー側で計算します。
+- 画面では、定量評価は対象者の職種（`job_types`）に対応する部門の項目だけを表示します（広報→広報・求人、社内活動→社内活動・イベント・サークル、総務→総務・経理）。
 - 保存先は `staff_evals` シートです（`target_user_id`, `evaluator_id`, `scores`, `total`, `updated_at`）。シートが無ければ自動で作成されるため、`setup` の再実行は不要です。
 - 合計点は現時点では単純合計です（定性・定量の全項目を加算、満点は項目数×4）。配点の重みや「試行中は合計に含めない項目」の扱いは未実装です。
