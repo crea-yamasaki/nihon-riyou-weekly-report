@@ -813,6 +813,7 @@ async function loadUsers() {
           <button class="btn sm" data-edit="${i}">編集</button>
           <button class="btn sm" data-reset="${i}">PW再設定</button>
           ${u.user_id !== me.user_id ? `<button class="btn sm danger" data-delete="${i}">削除</button>` : ''}
+          <button class="btn sm solid" data-save="${i}">保存</button>
         </td>
       </tr>`).join('');
   } catch (e) {
@@ -905,33 +906,28 @@ async function saveModal() {
   }
 }
 
-// 一覧の職種チェックを変更したとき、その行の職種をまとめて保存
-async function saveJobTypes(i, box) {
+// 行の保存ボタン：その行の職種・メニューのチェックをまとめて保存
+async function saveRow(i, btn) {
   const u = userRows[i];
-  const row = box.closest('tr');
-  const jobs = [...row.querySelectorAll('input[data-job]:checked')].map(el => el.value);
-  try {
-    const updated = await api('updateUser', { user_id: u.user_id, job_types: jobs }, '職種を保存しています');
-    u.job_types = (updated && updated.job_types) || jobs;
-    showMsg($('accountsMsg'), '職種を保存しました', true);
-  } catch (e) {
-    box.checked = !box.checked;
-    showMsg($('accountsMsg'), e.message);
+  const row = btn.closest('tr');
+  const payload = { user_id: u.user_id };
+  if (row.querySelector('input[data-job]')) {
+    payload.job_types = [...row.querySelectorAll('input[data-job]:checked')].map(el => el.value);
   }
-}
-
-// 一覧のメニューチェックを変更したとき、その行のメニューをまとめて保存
-async function saveMenus(i, box) {
-  const u = userRows[i];
-  const row = box.closest('tr');
-  const menus = [...row.querySelectorAll('input[data-menu]:checked')].map(el => el.value);
+  // 自分自身のメニューは変更できないため送らない
+  if (u.user_id !== me.user_id) {
+    payload.menus = [...row.querySelectorAll('input[data-menu]:checked')].map(el => el.value);
+  }
+  btn.disabled = true;
   try {
-    const updated = await api('updateUser', { user_id: u.user_id, menus: menus }, 'メニューを保存しています');
-    u.menus = (updated && updated.menus) || menus;
-    showMsg($('accountsMsg'), 'メニューを保存しました', true);
+    const updated = await api('updateUser', payload, '保存しています');
+    if (payload.job_types) u.job_types = (updated && updated.job_types) || payload.job_types;
+    if (payload.menus) u.menus = (updated && updated.menus) || payload.menus;
+    showMsg($('accountsMsg'), `${u.name} の内容を保存しました`, true);
   } catch (e) {
-    box.checked = !box.checked;
     showMsg($('accountsMsg'), e.message);
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -1189,13 +1185,10 @@ $('reportsBody').addEventListener('click', e => {
   const i = e.target.dataset.view;
   if (i !== undefined) showReport(Number(i));
 });
-$('accountsBody').addEventListener('change', e => {
-  if (e.target.dataset.job !== undefined) saveJobTypes(Number(e.target.dataset.job), e.target);
-  if (e.target.dataset.menu !== undefined) saveMenus(Number(e.target.dataset.menu), e.target);
-});
 $('accountsBody').addEventListener('click', e => {
   const t = e.target;
   if (t.dataset.edit !== undefined) openModal('edit', userRows[Number(t.dataset.edit)]);
+  if (t.dataset.save !== undefined) saveRow(Number(t.dataset.save), t);
   if (t.dataset.reset !== undefined) openModal('reset', userRows[Number(t.dataset.reset)]);
   if (t.dataset.delete !== undefined) deleteUser(userRows[Number(t.dataset.delete)]);
 });
