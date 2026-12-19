@@ -61,11 +61,13 @@
   .job-cell { display:grid; grid-template-columns:repeat(2, max-content); gap:4px 16px; font-size:13px; }
   .job-cell label { display:flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap; }
   .job-cell input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
-  .eval-scroll { overflow-x:auto; }
-  .eval-table { min-width:1200px; }
-  .eval-table th, .eval-table td { vertical-align:top; padding:8px 6px; }
-  .eval-table textarea { min-height:90px; font-size:13px; line-height:1.5; }
-  .eval-table input { font-size:13px; }
+  .item-card { border:1px solid var(--soft); padding:18px; margin-bottom:16px; }
+  .item-head { display:grid; grid-template-columns:90px 1fr; gap:12px; }
+  .item-levels { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
+  .item-card .field { margin-bottom:12px; }
+  .item-card textarea { min-height:70px; font-size:14px; line-height:1.7; overflow:hidden; }
+  .item-foot { display:flex; justify-content:flex-end; }
+  @media (max-width: 640px) { .item-levels { grid-template-columns:1fr; } .item-head { grid-template-columns:70px 1fr; } }
   textarea { min-height:120px; resize:vertical; line-height:1.7; }
   input:focus, select:focus, textarea:focus { outline:2px solid #000; outline-offset:1px; }
   input:disabled, textarea:disabled, select:disabled { background:var(--tint); color:var(--sub); }
@@ -304,12 +306,7 @@
       </div>
       <div id="itemsMsg"></div>
       <div class="field"><label class="lb" for="itemsNote">説明（評価の決め方など）</label><textarea id="itemsNote"></textarea></div>
-      <div class="eval-scroll">
-        <table class="eval-table">
-          <thead><tr><th>種類</th><th>区分</th><th>No.</th><th>評価項目</th><th>評価1｜大幅改善要</th><th>評価2｜基準未達</th><th>評価3｜会社基準</th><th>評価4｜期待以上</th><th>確認資料・行動例</th><th></th></tr></thead>
-          <tbody id="itemsBody"></tbody>
-        </table>
-      </div>
+      <div id="itemsBody"></div>
     </section>
   </main>
 </div>
@@ -872,11 +869,28 @@ async function deleteUser(u) {
 }
 
 // ===== N1：評価項目管理 =====
-function itemRowHtml(it = {}, id = '') {
-  const cell = (f, multi) => multi
-    ? `<td><textarea data-f="${f}">${esc(it[f] || '')}</textarea></td>`
-    : `<td><input data-f="${f}" value="${esc(it[f] || '')}"></td>`;
-  return `<tr data-id="${esc(id)}">${cell('kind')}${cell('group')}${cell('no')}${cell('name')}${cell('l1', 1)}${cell('l2', 1)}${cell('l3', 1)}${cell('l4', 1)}${cell('evidence', 1)}<td><button class="btn sm danger" data-rm="1">削除</button></td></tr>`;
+function itemCardHtml(it = {}, id = '') {
+  const area = (f, label) => `<div class="field"><label class="lb">${label}</label><textarea data-f="${f}">${esc(it[f] || '')}</textarea></div>`;
+  return `<div class="item-card" data-id="${esc(id)}">
+    <div class="item-head">
+      <div class="field"><label class="lb">No.</label><input data-f="no" value="${esc(it.no || '')}"></div>
+      <div class="field"><label class="lb">評価項目</label><input data-f="name" value="${esc(it.name || '')}"></div>
+    </div>
+    <div class="item-levels">
+      ${area('l1', '評価1｜大幅改善要')}
+      ${area('l2', '評価2｜基準未達')}
+      ${area('l3', '評価3｜会社基準')}
+      ${area('l4', '評価4｜期待以上')}
+    </div>
+    ${area('evidence', '確認資料・行動例')}
+    <div class="item-foot"><button class="btn sm danger" data-rm="1">この項目を削除</button></div>
+  </div>`;
+}
+
+// 入力内容に合わせて欄の高さを広げ、文章が途切れないようにする
+function autosize(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
 }
 
 async function loadItems() {
@@ -885,17 +899,17 @@ async function loadItems() {
   try {
     const d = await api('listEvalItems', {}, '評価項目を読み込んでいます');
     $('itemsNote').value = d.note || '';
-    $('itemsBody').innerHTML = d.items.map(it => itemRowHtml(it, it.item_id)).join('');
-    if (d.is_default) showMsg($('itemsMsg'), '初期データ（スプシの内容）を表示しています。保存すると、この内容が保存されます。', true);
+    $('itemsBody').innerHTML = d.items.map(it => itemCardHtml(it, it.item_id)).join('');
+    document.querySelectorAll('#itemsBody textarea').forEach(autosize);
   } catch (e) {
     showMsg($('itemsMsg'), e.message);
   }
 }
 
 function readItemRows() {
-  return [...document.querySelectorAll('#itemsBody tr')].map(tr => {
-    const o = { item_id: tr.dataset.id || '' };
-    tr.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
+  return [...document.querySelectorAll('#itemsBody .item-card')].map(card => {
+    const o = { item_id: card.dataset.id || '' };
+    card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
     return o;
   });
 }
@@ -940,11 +954,19 @@ $('homeItems').addEventListener('click', () => {
   window.scrollTo({ top: 0 });
 });
 $('itemsBack').addEventListener('click', showHome);
-$('itemsAdd').addEventListener('click', () => $('itemsBody').insertAdjacentHTML('beforeend', itemRowHtml({ kind: '定性' })));
+$('itemsAdd').addEventListener('click', () => {
+  $('itemsBody').insertAdjacentHTML('beforeend', itemCardHtml({}));
+  const card = $('itemsBody').lastElementChild;
+  card.querySelectorAll('textarea').forEach(autosize);
+  card.querySelector('[data-f="name"]').focus();
+});
 $('itemsReload').addEventListener('click', loadItems);
 $('itemsSave').addEventListener('click', saveItems);
 $('itemsBody').addEventListener('click', e => {
-  if (e.target.dataset.rm !== undefined) e.target.closest('tr').remove();
+  if (e.target.dataset.rm !== undefined) e.target.closest('.item-card').remove();
+});
+$('itemsBody').addEventListener('input', e => {
+  if (e.target.tagName === 'TEXTAREA') autosize(e.target);
 });
 $('weekPick').addEventListener('change', loadReports);
 $('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
