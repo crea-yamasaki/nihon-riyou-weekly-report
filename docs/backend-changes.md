@@ -111,8 +111,8 @@ N1だけが呼べるアクションです。
 アカウント管理の一覧でチェックしたメニューだけを、ログイン直後に表示します。
 
 - `users` シートの末尾に `menus` 列を追加します（`setup` を再実行すると列が作られます）。
-- `createUser` と `updateUser` は `menus`（配列）を受け取り、保存してください。値は `weekly,eval,accounts,items,stores` のうち選ばれたものを `,` で区切って保存します。全部外された場合は `none` を保存してください。
-- `listUsers` と `me` の結果には `menus`（配列）を含めてください。`menus` が空の既存アカウントは、権限ごとの初期値（管理者は全部、それ以外は `weekly`）を返します。
+- `createUser` と `updateUser` は `menus`（配列）を受け取り、保存してください。値は `weekly,weekly_input,eval,accounts,items,stores` のうち（`weekly`＝週報の確認、`weekly_input`＝週報の記入）選ばれたものを `,` で区切って保存します。全部外された場合は `none` を保存してください。
+- `listUsers` と `me` の結果には `menus`（配列）を含めてください。`menus` が空の既存アカウントは、権限ごとの初期値（管理者は全部、それ以外は `weekly_input`）を返します。
 - 注意：現在の仕組みは「画面に表示するかどうか」だけです。メニューを外したアカウントが直接 API を呼ぶことを防ぐ制限は、まだ入っていません。
 
 ## 10. 店長の担当店舗（store_name）

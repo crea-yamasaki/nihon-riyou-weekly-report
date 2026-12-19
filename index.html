@@ -94,6 +94,9 @@
   table { width:100%; border-collapse:collapse; }
   th, td { padding:13px 10px; border-bottom:1px solid var(--soft); text-align:left; vertical-align:middle; }
   th { font-size:12px; letter-spacing:.12em; font-weight:500; color:var(--sub); border-bottom:1px solid var(--line); }
+  /* アカウント管理の一覧：項目ごとに縦線 */
+  #tab-accounts table th, #tab-accounts table td { border-left:1px solid var(--soft); }
+  #tab-accounts table th:last-child, #tab-accounts table td:last-child { border-right:1px solid var(--soft); }
   tr.current td { background:var(--tint); }
   .muted { color:var(--sub); font-size:13px; }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
@@ -364,6 +367,7 @@ const STATUS_TAG = { '未提出': 'none', '下書き': 'draft', '提出済': 'su
 // 表示するメニュー（アカウント管理でチェックしたものだけ、ログイン後に表示）
 const MENU_ITEMS = [
   { key: 'weekly', label: '週報の確認' },
+  { key: 'weekly_input', label: '週報の記入' },
   { key: 'eval', label: '評価の確認' },
   { key: 'accounts', label: 'アカウント管理' },
   { key: 'items', label: '評価項目管理' },
@@ -371,7 +375,7 @@ const MENU_ITEMS = [
 ];
 // メニューの初期値（まだ設定がないアカウント用）：管理者は全部、それ以外は週報のみ
 function defaultMenus(role) {
-  return role === 'N1' ? MENU_ITEMS.map(m => m.key) : ['weekly'];
+  return role === 'N1' ? MENU_ITEMS.map(m => m.key) : ['weekly_input'];
 }
 const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動', '総務'];
 
@@ -486,7 +490,9 @@ function showHome() {
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
   // チェックされたメニューだけ表示する
   const menus = me.menus || defaultMenus(me.role);
-  $('homeWeekly').classList.toggle('hidden', !menus.includes('weekly'));
+  // 週報ボタン：管理者は「週報の確認」、それ以外は「週報の記入」のチェックで表示（従来の「週報」のチェックも有効）
+  const weeklyOn = me.role === 'N1' ? menus.includes('weekly') : (menus.includes('weekly_input') || menus.includes('weekly'));
+  $('homeWeekly').classList.toggle('hidden', !weeklyOn);
   $('homeEval').classList.toggle('hidden', !menus.includes('eval'));
   $('homeAccounts').classList.toggle('hidden', !menus.includes('accounts'));
   $('homeItems').classList.toggle('hidden', !menus.includes('items'));
