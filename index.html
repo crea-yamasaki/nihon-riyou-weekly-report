@@ -398,7 +398,6 @@ let userRows = [];
 let unsaved = false;      // 保存していない変更があるか
 let evalItems = null;     // 評価項目（評価を記入で使用）
 let evalTargetId = '';    // 評価を記入：選択中の従業員
-let evalLevels = {};      // 項目ごとの段階の基準文
 let modalMode = null;
 let modalTarget = null;
 let busyCount = 0;
@@ -1152,31 +1151,32 @@ function evalRowHtml(it, withGroup) {
     <td>${esc(it.no)}</td>
     <td>${esc(it.name)}</td>
     <td style="width:110px"><select data-eval-item="${esc(it.item_id)}" data-kind="${isCrit ? 'crit' : 'qual'}"><option value="">未選択</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
-    <td class="muted" style="font-size:13px" data-eval-desc></td>
+    <td style="font-size:13px;line-height:1.7">${[1, 2, 3, 4].map(n => `<div data-level="${n}">${n}：${esc(it['l' + n])}</div>`).join('')}${it.evidence ? `<div class="muted" style="font-size:12px">根拠：${esc(it.evidence)}</div>` : ''}${it.metric ? `<div class="muted" style="font-size:12px">数値指標：${esc(it.metric)}</div>` : ''}${it.indicator ? `<div class="muted" style="font-size:12px">指標：${esc(it.indicator)}</div>` : ''}</td>
   </tr>`;
 }
 function renderEvalForm() {
-  evalLevels = {};
-  evalItems.forEach(it => { evalLevels[it.item_id] = [it.l1, it.l2, it.l3, it.l4]; });
   const qual = evalItems.filter(it => it.kind !== '基準');
   const crit = evalItems.filter(it => it.kind === '基準');
   $('evalInputBody').innerHTML = `
     <div id="evalTotal"></div>
     <h3 class="section-h">定性評価</h3>
-    <table><thead><tr><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>選んだ段階の基準</th></tr></thead>
+    <table><thead><tr><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>評価の内容（1〜4）</th></tr></thead>
       <tbody>${qual.map(it => evalRowHtml(it, false)).join('')}</tbody></table>
     <h3 class="section-h">定量評価</h3>
     <p class="muted" style="font-size:13px">評価する項目にチェックを入れてください。チェックした項目だけ下に表示されます。</p>
     <div class="job-cell" style="margin-bottom:18px">${crit.map(it => `<label><input type="checkbox" data-crit-pick="${esc(it.item_id)}">${esc(it.group)}｜No.${esc(it.no)} ${esc(it.name)}</label>`).join('')}</div>
-    <table><thead><tr><th>部門</th><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>選んだ段階の基準</th></tr></thead>
+    <table><thead><tr><th>部門</th><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>評価の内容（1〜4）</th></tr></thead>
       <tbody>${crit.map(it => evalRowHtml(it, true)).join('')}</tbody></table>`;
 }
 // 選んだ段階の基準を表示し、合計点を更新する（単純合計）
 function updateEvalRows() {
   document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => {
-    const levels = evalLevels[sel.dataset.evalItem] || [];
     const v = Number(sel.value);
-    sel.closest('tr').querySelector('[data-eval-desc]').textContent = v ? (levels[v - 1] || '') : '';
+    sel.closest('tr').querySelectorAll('[data-level]').forEach(d => {
+      const on = Number(d.dataset.level) === v;
+      d.style.fontWeight = on ? '700' : '400';
+      d.style.background = on ? 'var(--tint)' : '';
+    });
   });
   recalcEval();
 }
