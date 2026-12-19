@@ -1147,7 +1147,7 @@ async function saveStores() {
 // ===== 評価を記入（N1）：N2の従業員を4段階で評価 =====
 function evalRowHtml(it, withGroup) {
   const isCrit = it.kind === '基準';
-  return `<tr>
+  return `<tr${isCrit ? ` data-crit-row="${esc(it.item_id)}" class="hidden"` : ''}>
     ${withGroup ? `<td class="muted">${esc(it.group)}</td>` : ''}
     <td>${esc(it.no)}</td>
     <td>${esc(it.name)}</td>
@@ -1166,6 +1166,8 @@ function renderEvalForm() {
     <table><thead><tr><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>選んだ段階の基準</th></tr></thead>
       <tbody>${qual.map(it => evalRowHtml(it, false)).join('')}</tbody></table>
     <h3 class="section-h">定量評価</h3>
+    <p class="muted" style="font-size:13px">評価する項目にチェックを入れてください。チェックした項目だけ下に表示されます。</p>
+    <div class="job-cell" style="margin-bottom:18px">${crit.map(it => `<label><input type="checkbox" data-crit-pick="${esc(it.item_id)}">${esc(it.group)}｜No.${esc(it.no)} ${esc(it.name)}</label>`).join('')}</div>
     <table><thead><tr><th>部門</th><th style="width:60px">No.</th><th>項目</th><th style="width:110px">評価</th><th>選んだ段階の基準</th></tr></thead>
       <tbody>${crit.map(it => evalRowHtml(it, true)).join('')}</tbody></table>`;
 }
@@ -1180,16 +1182,24 @@ function updateEvalRows() {
 }
 function recalcEval() {
   const q = [...document.querySelectorAll('#evalInputBody select[data-kind="qual"]')];
-  const c = [...document.querySelectorAll('#evalInputBody select[data-kind="crit"]')];
+  const c = [...document.querySelectorAll('#evalInputBody select[data-kind="crit"]')].filter(s => !s.closest('tr').classList.contains('hidden'));
   const sum = arr => arr.reduce((a, s) => a + (Number(s.value) || 0), 0);
   const qs = sum(q), cs = sum(c), qm = q.length * 4, cm = c.length * 4;
   const el = $('evalTotal');
   if (el) el.innerHTML = `<div style="border:1px solid var(--line);padding:14px 18px;margin-bottom:24px;font-size:15px">定性 <b>${qs}</b> / ${qm}　　定量 <b>${cs}</b> / ${cm}　　<span style="font-size:18px">合計点 <b>${qs + cs}</b> / ${qm + cm}</span></div>`;
 }
-function applyEvalScores(scores) {
+function toggleCritRow(cb) {
+  const row = document.querySelector(`#evalInputBody tr[data-crit-row="${CSS.escape(cb.dataset.critPick)}"]`);
+  if (row) row.classList.toggle('hidden', !cb.checked);
+}
+function applyEvalScores(scores, selected) {
   document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => {
     const v = scores[sel.dataset.evalItem];
     sel.value = v ? String(v) : '';
+  });
+  document.querySelectorAll('#evalInputBody input[data-crit-pick]').forEach(cb => {
+    cb.checked = (selected || []).includes(cb.dataset.critPick);
+    toggleCritRow(cb);
   });
   updateEvalRows();
 }
@@ -1207,7 +1217,7 @@ async function loadEvalFor(userId) {
   try {
     const d = await api('getStaffEval', { target_user_id: userId }, '評価を読み込んでいます');
     renderEvalForm();
-    applyEvalScores(d.scores || {});
+    applyEvalScores(d.scores || {}, d.crit_selected || []);
     unsaved = false;
     if (d.updated_at) showMsg($('evalInputMsg'), `前回の保存：${d.updated_at}`, true);
   } catch (e) {
@@ -1218,8 +1228,9 @@ async function saveEval() {
   if (!evalTargetId) { showMsg($('evalInputMsg'), '評価対象者を選択してください'); return; }
   const scores = {};
   document.querySelectorAll('#evalInputBody select[data-eval-item]').forEach(sel => { scores[sel.dataset.evalItem] = sel.value; });
+  const crit_selected = [...document.querySelectorAll('#evalInputBody input[data-crit-pick]:checked')].map(cb => cb.dataset.critPick);
   try {
-    await api('saveStaffEval', { target_user_id: evalTargetId, scores }, '保存しています');
+    await api('saveStaffEval', { target_user_id: evalTargetId, scores, crit_selected }, '保存しています');
     unsaved = false;
     showMsg($('evalInputMsg'), '保存しました', true);
   } catch (e) {
@@ -1246,6 +1257,7 @@ function markDirty(e) {
 });
 $('evalInputBody').addEventListener('change', e => {
   if (e.target.matches('select[data-eval-item]')) { unsaved = true; updateEvalRows(); }
+  if (e.target.matches('input[data-crit-pick]')) { unsaved = true; toggleCritRow(e.target); updateEvalRows(); }
 });
 
 // ===== イベント =====
