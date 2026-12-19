@@ -294,6 +294,7 @@
         <div class="title"><h2>アカウント管理</h2><span class="en">Accounts</span></div>
         <div class="row">
           <button class="btn solid sm" id="newUserBtn">新規アカウント</button>
+          <button class="btn solid sm" id="saveAllUsers" style="margin-left:auto">保存</button>
         </div>
         <div id="accountsMsg"></div>
         <table>
@@ -813,7 +814,6 @@ async function loadUsers() {
           <button class="btn sm" data-edit="${i}">編集</button>
           <button class="btn sm" data-reset="${i}">PW再設定</button>
           ${u.user_id !== me.user_id ? `<button class="btn sm danger" data-delete="${i}">削除</button>` : ''}
-          <button class="btn sm solid" data-save="${i}">保存</button>
         </td>
       </tr>`).join('');
   } catch (e) {
@@ -906,10 +906,10 @@ async function saveModal() {
   }
 }
 
-// 行の保存ボタン：その行の職種・メニューのチェックをまとめて保存
-async function saveRow(i, btn) {
+// 1行分（職種・メニュー・担当店舗）を保存する
+async function saveRow(i) {
   const u = userRows[i];
-  const row = btn.closest('tr');
+  const row = document.querySelectorAll('#accountsBody tr')[i];
   const payload = { user_id: u.user_id };
   if (row.querySelector('input[data-job]')) {
     payload.job_types = [...row.querySelectorAll('input[data-job]:checked')].map(el => el.value);
@@ -920,18 +920,28 @@ async function saveRow(i, btn) {
   if (u.user_id !== me.user_id) {
     payload.menus = [...row.querySelectorAll('input[data-menu]:checked')].map(el => el.value);
   }
+  const updated = await api('updateUser', payload, '保存しています');
+  if (payload.job_types) u.job_types = (updated && updated.job_types) || payload.job_types;
+  if (payload.menus) u.menus = (updated && updated.menus) || payload.menus;
+  if (payload.store_name !== undefined) u.store_name = payload.store_name;
+}
+
+// 右上の保存：一覧の全アカウントの職種・メニュー・担当店舗をまとめて保存
+async function saveAllUsers(btn) {
   btn.disabled = true;
-  try {
-    const updated = await api('updateUser', payload, '保存しています');
-    if (payload.job_types) u.job_types = (updated && updated.job_types) || payload.job_types;
-    if (payload.menus) u.menus = (updated && updated.menus) || payload.menus;
-    if (payload.store_name !== undefined) u.store_name = payload.store_name;
-    showMsg($('accountsMsg'), `${u.name} の内容を保存しました`, true);
-  } catch (e) {
-    showMsg($('accountsMsg'), e.message);
-  } finally {
-    btn.disabled = false;
+  let ok = 0;
+  const errors = [];
+  for (let i = 0; i < userRows.length; i++) {
+    try {
+      await saveRow(i);
+      ok++;
+    } catch (e) {
+      errors.push(`${userRows[i].name}：${e.message}`);
+    }
   }
+  btn.disabled = false;
+  if (errors.length) showMsg($('accountsMsg'), errors.join(' / '));
+  else showMsg($('accountsMsg'), `保存しました（${ok}件）`, true);
 }
 
 async function deleteUser(u) {
@@ -1191,6 +1201,7 @@ $('weekPick').addEventListener('change', loadReports);
 $('thisWeekBtn').addEventListener('click', () => { $('weekPick').value = mondayOf(new Date()); loadReports(); });
 $('modeBtn').addEventListener('click', toggleReviewMode);
 $('newUserBtn').addEventListener('click', () => openModal('create'));
+$('saveAllUsers').addEventListener('click', e => saveAllUsers(e.currentTarget));
 $('modalCancel').addEventListener('click', closeModal);
 $('modalSave').addEventListener('click', saveModal);
 
@@ -1201,7 +1212,6 @@ $('reportsBody').addEventListener('click', e => {
 $('accountsBody').addEventListener('click', e => {
   const t = e.target;
   if (t.dataset.edit !== undefined) openModal('edit', userRows[Number(t.dataset.edit)]);
-  if (t.dataset.save !== undefined) saveRow(Number(t.dataset.save), t);
   if (t.dataset.reset !== undefined) openModal('reset', userRows[Number(t.dataset.reset)]);
   if (t.dataset.delete !== undefined) deleteUser(userRows[Number(t.dataset.delete)]);
 });
