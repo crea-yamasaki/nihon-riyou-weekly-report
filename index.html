@@ -58,6 +58,9 @@
   .job-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; }
   .job-grid label { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; }
   .job-grid input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
+  .job-cell { display:grid; grid-template-columns:repeat(2, max-content); gap:4px 16px; font-size:13px; }
+  .job-cell label { display:flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap; }
+  .job-cell input[type=checkbox] { width:auto; accent-color:#000; margin:0; }
   textarea { min-height:120px; resize:vertical; line-height:1.7; }
   input:focus, select:focus, textarea:focus { outline:2px solid #000; outline-offset:1px; }
   input:disabled, textarea:disabled, select:disabled { background:var(--tint); color:var(--sub); }
@@ -718,7 +721,7 @@ async function loadUsers() {
         <td>${esc(u.user_id)}</td>
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}</td>
-        <td>${esc((u.job_types || []).join('、')) || '<span class="muted">―</span>'}</td>
+        <td><div class="job-cell">${JOB_TYPES.map(j => `<label><input type="checkbox" data-job="${i}" value="${esc(j)}" ${(u.job_types || []).includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}</div></td>
         <td>${u.is_active ? '有効' : '<span class="muted">無効</span>'}</td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
@@ -770,7 +773,6 @@ function openModal(mode, target) {
         <select id="f_role" ${self ? 'disabled' : ''}>
           ${['N1', 'N2', 'N3'].map(r => `<option value="${r}" ${r === target.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
         </select></div>
-      ${jobFieldHtml(target.job_types || [])}
       ${self ? '<p class="muted">ご自身の権限は変更できません。</p>' : ''}`;
   } else if (mode === 'reset') {
     body.innerHTML = `
@@ -797,7 +799,7 @@ async function saveModal() {
       }, '登録しています');
     } else if (modalMode === 'edit') {
       const newId = val('f_user_id').trim();
-      const payload = { user_id: modalTarget.user_id, name: val('f_name').trim(), job_types: checkedJobs() };
+      const payload = { user_id: modalTarget.user_id, name: val('f_name').trim() };
       if (newId !== modalTarget.user_id) payload.new_user_id = newId;
       if (modalTarget.user_id !== me.user_id) payload.role = val('f_role');
       const updated = await api('updateUser', payload, '保存しています');
@@ -813,6 +815,21 @@ async function saveModal() {
     loadUsers();
   } catch (e) {
     showMsg($('modalMsg'), e.message);
+  }
+}
+
+// 一覧の職種チェックを変更したとき、その行の職種をまとめて保存
+async function saveJobTypes(i, box) {
+  const u = userRows[i];
+  const row = box.closest('tr');
+  const jobs = [...row.querySelectorAll('input[data-job]:checked')].map(el => el.value);
+  try {
+    const updated = await api('updateUser', { user_id: u.user_id, job_types: jobs }, '職種を保存しています');
+    u.job_types = (updated && updated.job_types) || jobs;
+    showMsg($('accountsMsg'), '職種を保存しました', true);
+  } catch (e) {
+    box.checked = !box.checked;
+    showMsg($('accountsMsg'), e.message);
   }
 }
 
@@ -862,6 +879,9 @@ $('modalSave').addEventListener('click', saveModal);
 $('reportsBody').addEventListener('click', e => {
   const i = e.target.dataset.view;
   if (i !== undefined) showReport(Number(i));
+});
+$('accountsBody').addEventListener('change', e => {
+  if (e.target.dataset.job !== undefined) saveJobTypes(Number(e.target.dataset.job), e.target);
 });
 $('accountsBody').addEventListener('click', e => {
   const t = e.target;
