@@ -99,8 +99,8 @@
   #tab-accounts table th:last-child, #tab-accounts table td:last-child { border-right:1px solid var(--soft); }
   tr.current td { background:var(--tint); }
   .muted { color:var(--sub); font-size:13px; }
-  .eval-chip { display:inline-block; margin:2px 6px 2px 0; padding:2px 8px; border:1px solid var(--line); font-size:12px; color:var(--sub); }
-  .eval-chip.done { border-color:#111; color:#111; }
+  .pg-done { color:#111; font-weight:700; }
+  .pg-todo { color:#8a1f1f; }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
   .msg.err { border-color:#8b0000; color:#8b0000; }
   .msg.ok { background:var(--tint); }
@@ -352,13 +352,15 @@
     <div id="evalProgressSection">
       <h3 class="section-h">評価の進捗</h3>
       <p id="evalProgressSummary" class="muted" style="font-size:14px"></p>
-      <table><thead><tr><th>従業員（N2）</th><th>代表（N1）</th><th>他の幹部（N2）</th><th>店長・現場</th><th>進捗</th></tr></thead>
-        <tbody id="evalProgressBody"></tbody></table>
+      <div style="overflow-x:auto"><table><thead id="evalProgressHead"></thead><tbody id="evalProgressBody"></tbody></table></div>
     </div>
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
     <p class="muted" style="font-size:13px">評価者の区分ごとに平均し、代表（N1）40％・他の幹部（N2）20％・店長・現場（担当店舗の店長）40％で合算しています。4点満点です。</p>
-    <table><thead><tr><th>従業員（N2）</th><th>担当店舗</th><th>代表 40％</th><th>他の幹部 20％</th><th>店長・現場 40％</th><th>総合点</th><th>100点換算</th></tr></thead>
-      <tbody id="evalCheckBody"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>代表 40％</th><th>他の幹部 20％</th><th>店長・現場 40％</th><th>総合点</th><th>100点換算</th><th>計算根拠</th></tr></thead>
+      <tbody id="evalCheckBody"></tbody></table></div>
+    <h3 class="section-h">計算の根拠（誰がどんな評価をしたか）</h3>
+    <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>区分</th><th>評価者</th><th>評価項目数</th><th>評価者の平均点</th></tr></thead>
+      <tbody id="evalDetailBody"></tbody></table></div>
   </section>
   <!-- 評価を記入（N1）：N2の従業員を4段階で評価 -->
   <section id="view-eval-input" class="hidden">
@@ -1296,8 +1298,42 @@ async function showEvalCheck() {
   window.scrollTo({ top: 0 });
   await loadEvalCheck(null);
 }
-function renderEvalChips(list) {
-  return list.map(e => `<span class="eval-chip${e.done ? ' done' : ''}">${e.done ? '✓' : '未'} ${esc(e.name)}</span>`).join('') || '<span class="muted">―</span>';
+const EVAL_GROUP_LABEL = { rep: '代表（N1）', peer: '他の幹部（N2）', store: '店長・現場' };
+const EVAL_WEIGHT_PCT = { rep: 40, peer: 20, store: 40 };
+// 進捗を表で表示：行＝従業員（N2）、列＝評価者、マス＝済／未
+function renderEvalMatrix(targets) {
+  const cols = [];
+  const seen = {};
+  ['rep', 'peer', 'store'].forEach(g => {
+    targets.forEach(t => t[g].forEach(e => {
+      if (seen[e.evaluator_id]) return;
+      seen[e.evaluator_id] = true;
+      cols.push({ id: e.evaluator_id, name: e.name, group: g });
+    }));
+  });
+  const groupHead = ['rep', 'peer', 'store'].map(g => {
+    const n = cols.filter(c => c.group === g).length;
+    return n ? `<th colspan="${n}" style="text-align:center">${EVAL_GROUP_LABEL[g]}</th>` : '';
+  }).join('');
+  $('evalProgressHead').innerHTML = `<tr><th rowspan="2">従業員（N2）</th>${groupHead}<th rowspan="2">進捗</th></tr>
+    <tr>${cols.map(c => `<th style="font-size:12px;white-space:nowrap">${esc(c.name)}</th>`).join('')}</tr>`;
+  $('evalProgressBody').innerHTML = targets.map(t => {
+    const all = [...t.rep, ...t.peer, ...t.store];
+    const cells = cols.map(c => {
+      const e = all.find(x => x.evaluator_id === c.id);
+      if (!e) return '<td class="muted" style="text-align:center">—</td>';
+      return e.done ? '<td style="text-align:center" class="pg-done">済</td>' : '<td style="text-align:center" class="pg-todo">未</td>';
+    }).join('');
+    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td>${cells}<td><b>${t.done}/${t.total}</b></td></tr>`;
+  }).join('') || `<tr><td colspan="${cols.length + 2}" class="muted">従業員（N2）が登録されていません</td></tr>`;
+}
+// 計算根拠の式（例：3.25×40% + 2.50×20% + 3.00×40% = 3.05）
+function evalFormula(r) {
+  const gs = ['rep', 'peer', 'store'].filter(g => r[g].avg !== null);
+  if (!gs.length) return '―';
+  const body = gs.map(g => `${r[g].avg.toFixed(2)}×${EVAL_WEIGHT_PCT[g]}%`).join(' + ');
+  const wsum = gs.reduce((a, g) => a + EVAL_WEIGHT_PCT[g], 0);
+  return wsum === 100 ? `${body} = ${r.total.toFixed(2)}` : `(${body}) ÷ ${wsum}% = ${r.total.toFixed(2)}`;
 }
 // past が無ければ現在の評価期間、あれば過去の評価期間を表示する
 async function loadEvalCheck(past) {
@@ -1317,26 +1353,27 @@ async function loadEvalCheck(past) {
     $('evalPastSelect').innerHTML = ov.ended.map(p => `<option value="${esc(p)}" ${p === past ? 'selected' : ''}>${esc(p)}</option>`).join('');
     if (!past) {
       $('evalProgressSummary').textContent = !ov.has_open ? '評価期間が開始されていません。「次の評価期間を開始」を押してください。'
-        : (ov.complete ? 'すべての評価が完了しました。評価期間を終了できます。' : `未評価 ${ov.missing} 件（✓ 済 ／ 未 まだ）`);
-      $('evalProgressBody').innerHTML = ov.targets.map(t => `<tr>
-        <td>${esc(t.name)}（${esc(t.target_user_id)}）<div class="muted" style="font-size:12px">${esc(t.stores.join('、')) || '担当店舗なし'}</div></td>
-        <td>${renderEvalChips(t.rep)}</td><td>${renderEvalChips(t.peer)}</td><td>${renderEvalChips(t.store)}</td>
-        <td><b>${t.done}/${t.total}</b></td>
-      </tr>`).join('') || '<tr><td colspan="5" class="muted">従業員（N2）が登録されていません</td></tr>';
+        : (ov.complete ? 'すべての評価が完了しました。評価期間を終了できます。' : `未評価 ${ov.missing} 件（済／未）`);
+      renderEvalMatrix(ov.targets);
     }
     $('evalResultTitle').textContent = `総合点${viewing ? `（${viewing}）` : ''}`;
-    if (!viewing) { $('evalCheckBody').innerHTML = ''; return; }
+    if (!viewing) { $('evalCheckBody').innerHTML = ''; $('evalDetailBody').innerHTML = ''; return; }
     const rows = await api('listEvalResults', { period: viewing }, '評価結果を集計しています');
     const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} <span class="muted">（${g.count}名）</span>`;
     $('evalCheckBody').innerHTML = rows.map(r => `<tr>
       <td>${esc(r.name)}（${esc(r.user_id)}）</td>
-      <td>${esc(r.stores.join('、')) || '―'}</td>
       <td>${cell(r.rep)}</td><td>${cell(r.peer)}</td><td>${cell(r.store)}</td>
       <td><b>${r.total === null ? '―' : r.total.toFixed(2) + ' / 4'}</b>${r.partial ? '<div class="muted" style="font-size:12px">未評価の区分を除いて計算</div>' : ''}</td>
       <td>${r.total100 === null ? '―' : r.total100.toFixed(1)}</td>
+      <td style="font-size:13px">${evalFormula(r)}</td>
     </tr>`).join('') || '<tr><td colspan="7" class="muted">従業員（N2）が登録されていません</td></tr>';
+    const detailRows = rows.flatMap(r => (r.details || []).map(d => `<tr>
+      <td>${esc(r.name)}（${esc(r.user_id)}）</td><td>${EVAL_GROUP_LABEL[d.group]}</td>
+      <td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${d.items}</td><td>${d.avg.toFixed(2)}</td></tr>`));
+    $('evalDetailBody').innerHTML = detailRows.join('') || '<tr><td colspan="5" class="muted">評価はまだありません</td></tr>';
   } catch (e) {
     $('evalCheckBody').innerHTML = '';
+    $('evalDetailBody').innerHTML = '';
     showMsg($('evalCheckMsg'), e.message);
   }
 }
