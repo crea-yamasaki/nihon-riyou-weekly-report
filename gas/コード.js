@@ -70,6 +70,8 @@ function route_(req) {
   if (act === 'getStaffEval') return getStaffEval_(me, req);
   if (act === 'saveStaffEval') return saveStaffEval_(me, req);
   if (act === 'getEvalPeriod') return evalPeriodInfo_();
+  // 評価項目は閲覧のみ（評価を記入の画面で全ユーザーが使う）。保存はN1のみ
+  if (act === 'listEvalItems') return listEvalItems_();
   // ここから下はN1（管理者）専用
   if (me.role !== 'N1') throw new Error('forbidden');
   switch (act) {
