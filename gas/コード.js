@@ -4,7 +4,8 @@ const SHEET_DEFS = {
     'next_goal', 'decision_needed', 'review_result', 'review_reason', 'review_improvement', 'review_learning'],
   evaluations: ['evaluation_id', 'report_id', 'evaluator_id', 'score', 'comment', 'evaluated_at'],
   sessions: ['token', 'user_id', 'created_at', 'expires_at'],
-  admin_replies: ['reply_id', 'user_id', 'week_start', 'reply', 'promise', 'replied_by', 'updated_at']
+  admin_replies: ['reply_id', 'user_id', 'week_start', 'reply', 'promise', 'replied_by', 'updated_at'],
+  stores: ['store_name', 'manager_name', 'admin_name', 'updated_at']
 };
 const ROLES = ['N1', 'N2', 'N3'];
 const TZ = 'Asia/Tokyo';
@@ -75,6 +76,8 @@ function route_(req) {
     case 'listWeeklyReports': return listReports_(req.week_start);
     case 'getReport': return getReport_(req.report_id);
     case 'saveAdminReply': return saveAdminReply_(me, req);
+    case 'listStores': return listStores_();
+    case 'saveStores': return saveStores_(req);
     default: throw new Error('unknown_action');
   }
 }
@@ -445,6 +448,34 @@ function updateRow_(name, rowNum, changes) {
   const current = range.getValues()[0];
   headers.forEach(function (h, j) { if (changes[h] !== undefined) current[j] = changes[h]; });
   range.setValues([current]);
+}
+
+// ===== 店舗登録（店長名・管理者名）=====
+function listStores_() {
+  return sheetRows_('stores').map(function (s) {
+    return { store_name: txt_(s.store_name), manager_name: txt_(s.manager_name), admin_name: txt_(s.admin_name) };
+  });
+}
+
+// 店舗名称が一致する行を更新し、なければ追加する
+function saveStores_(req) {
+  const list = Array.isArray(req.stores) ? req.stores : [];
+  const existing = sheetRows_('stores');
+  const now = new Date();
+  let saved = 0;
+  list.forEach(function (s) {
+    const name = txt_(s.store_name).trim();
+    if (!name) return;
+    const changes = { manager_name: txt_(s.manager_name).trim(), admin_name: txt_(s.admin_name).trim(), updated_at: now };
+    const row = existing.find(function (x) { return String(x.store_name) === name; });
+    if (row) {
+      updateRow_('stores', row._row, changes);
+    } else {
+      appendRow_('stores', Object.assign({ store_name: name }, changes));
+    }
+    saved++;
+  });
+  return { saved: saved };
 }
 
 function json_(obj) {
