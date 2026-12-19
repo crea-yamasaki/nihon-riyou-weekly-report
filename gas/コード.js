@@ -5,7 +5,8 @@ const SHEET_DEFS = {
   evaluations: ['evaluation_id', 'report_id', 'evaluator_id', 'score', 'comment', 'evaluated_at'],
   sessions: ['token', 'user_id', 'created_at', 'expires_at'],
   admin_replies: ['reply_id', 'user_id', 'week_start', 'reply', 'promise', 'replied_by', 'updated_at'],
-  stores: ['store_name', 'manager_name', 'admin_name', 'updated_at']
+  stores: ['store_name', 'manager_name', 'admin_name', 'updated_at'],
+  staff_evals: ['target_user_id', 'evaluator_id', 'scores', 'total', 'updated_at']
 };
 const ROLES = ['N1', 'N2', 'N3'];
 const TZ = 'Asia/Tokyo';
@@ -78,6 +79,8 @@ function route_(req) {
     case 'saveAdminReply': return saveAdminReply_(me, req);
     case 'listStores': return listStores_();
     case 'saveStores': return saveStores_(req);
+    case 'getStaffEval': return getStaffEval_(me, req);
+    case 'saveStaffEval': return saveStaffEval_(me, req);
     default: throw new Error('unknown_action');
   }
 }
@@ -329,6 +332,69 @@ function getReport_(reportId) {
   return { report: serializeReport_(r), evaluations: evals };
 }
 
+// ===== 評価を記入（N1が、N2の従業員を4段階で評価） =====
+// シートが無ければ作成する（見出し付き）
+function ensureSheet_(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, SHEET_DEFS[name].length).setValues([SHEET_DEFS[name]]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function staffTarget_(userId) {
+  const u = findUser_(userId);
+  if (!u || u.role !== 'N2' || !isActive_(u)) throw new Error('not_found');
+  return u;
+}
+function findStaffEval_(evaluatorId, targetId) {
+  ensureSheet_('staff_evals');
+  return sheetRows_('staff_evals').find(function (x) {
+    return String(x.target_user_id) === String(targetId) && String(x.evaluator_id) === String(evaluatorId);
+  });
+}
+function getStaffEval_(me, req) {
+  staffTarget_(req.target_user_id);
+  const row = findStaffEval_(me.user_id, req.target_user_id);
+  let scores = {};
+  if (row && txt_(row.scores)) {
+    try { scores = JSON.parse(txt_(row.scores)); } catch (e) { scores = {}; }
+  }
+  return {
+    target_user_id: String(req.target_user_id),
+    scores: scores,
+    total: row ? Number(row.total) || 0 : 0,
+    updated_at: row ? fmt_(row.updated_at) : ''
+  };
+}
+function saveStaffEval_(me, req) {
+  staffTarget_(req.target_user_id);
+  const raw = req.scores && typeof req.scores === 'object' ? req.scores : {};
+  const scores = {};
+  let total = 0;
+  Object.keys(raw).forEach(function (k) {
+    const v = raw[k];
+    if (v === '' || v === null || v === undefined) return;
+    const n = Number(v);
+    if (n !== 1 && n !== 2 && n !== 3 && n !== 4) throw new Error('invalid_score');
+    scores[k] = n;
+    total += n;
+  });
+  const obj = {
+    target_user_id: String(req.target_user_id),
+    evaluator_id: String(me.user_id),
+    scores: JSON.stringify(scores),
+    total: total,
+    updated_at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')
+  };
+  const row = findStaffEval_(me.user_id, req.target_user_id);
+  if (row) updateRow_('staff_evals', row._row, obj);
+  else appendRow_('staff_evals', obj);
+  return { saved: Object.keys(scores).length, total: total };
+}
+
 // ===== 共通 =====
 
 function createUserRaw_(u) {
@@ -394,7 +460,7 @@ function publicUser_(u) {
 }
 
 // 表示メニュー（週報・評価・アカウント管理・評価項目管理・店舗登録）
-const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'accounts', 'items', 'stores'];
+const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'eval_input', 'accounts', 'items', 'stores'];
 function defaultMenus_(role) {
   return role === 'N1' ? MENU_KEYS_.slice() : ['weekly_input'];
 }
