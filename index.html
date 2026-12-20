@@ -1298,6 +1298,7 @@ function toggleReviewMode() {
 
 // ===== N1：アカウント管理 =====
 let critDeptList = [];
+let critDeptCount = {};
 async function loadUsers() {
   const body = $('accountsBody');
   showMsg($('accountsMsg'), '');
@@ -1305,14 +1306,19 @@ async function loadUsers() {
   try {
     userRows = await api('listUsers', {}, 'アカウントを読み込んでいます');
     const evalItems = await api('listEvalItems', {}, '評価項目を読み込んでいます');
-    critDeptList = [...new Set(evalItems.items.filter(it => it.kind === '基準').map(it => it.group).filter(Boolean))];
+    critDeptList = [];
+    critDeptCount = {};
+    evalItems.items.filter(it => it.kind === '基準' && it.group).forEach(it => {
+      if (!critDeptCount[it.group]) { critDeptList.push(it.group); critDeptCount[it.group] = 0; }
+      critDeptCount[it.group]++;
+    });
     unsaved = false;
     body.innerHTML = userRows.map((u, i) => `
       <tr>
         <td>${esc(u.user_id)}</td>
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}${u.role === 'N3' ? `<br><select data-store-assign="${i}" style="width:200px;margin-top:6px">${storeOptions(u.store_name)}</select>` : ''}</td>
-        <td>${u.role !== 'N2' ? '<span class="muted">―</span>' : (critDeptList.length ? `<div class="job-cell">${critDeptList.map(d => `<label><input type="checkbox" data-cdept="${i}" value="${esc(d)}" ${(u.crit_depts || []).includes(d) ? 'checked' : ''}>${esc(d)}</label>`).join('')}</div>` : '<span class="muted">定量の項目がありません</span>')}</td>
+        <td>${u.role !== 'N2' ? '<span class="muted">―</span>' : (critDeptList.length ? `<div class="job-cell">${critDeptList.map(d => `<label><input type="checkbox" data-cdept="${i}" value="${esc(d)}" ${(u.crit_depts || []).includes(d) ? 'checked' : ''}>${esc(d)}（${critDeptCount[d]}項目）</label>`).join('')}</div>` : '<span class="muted">定量の項目がありません</span>')}</td>
         <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id && !SELF_MENU_KEYS.includes(m.key) ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
@@ -1468,11 +1474,11 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
   const crit = kind === '基準';
   const area = (f, label) => `<div class="field"><label class="lb">${label}</label><textarea data-f="${f}">${esc(it[f] || '')}</textarea></div>`;
   const inp = (f, label, ro) => `<div class="field"><label class="lb">${label}</label><input data-f="${f}" value="${esc(it[f] || '')}" ${ro ? 'readonly' : ''}></div>`;
+  const deptSel = `<div class="field"><label class="lb">部門</label><select data-f="group">${CRIT_DEPTS.map(d => `<option value="${esc(d)}" ${it.group === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`;
   const head = crit
     ? `<div class="item-head item-head-crit">${inp('no', 'No.', true)}${deptSel}${inp('name', '評価項目')}</div>`
     : `<div class="item-head">${inp('no', 'No.', true)}${inp('name', '評価項目')}</div>`;
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
-  const deptSel = `<div class="field"><label class="lb">部門</label><select data-f="group">${CRIT_DEPTS.map(d => `<option value="${esc(d)}" ${it.group === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`;
   return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
     ${head}
     <div class="item-levels">
