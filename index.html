@@ -442,7 +442,7 @@
         </div>
         <div id="accountsMsg"></div>
         <table>
-          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>定量の担当部門</th><th>表示メニュー</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>表示メニュー</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
         </table>
       </div>
@@ -1297,28 +1297,18 @@ function toggleReviewMode() {
 }
 
 // ===== N1：アカウント管理 =====
-let critDeptList = [];
-let critDeptCount = {};
 async function loadUsers() {
   const body = $('accountsBody');
   showMsg($('accountsMsg'), '');
   body.innerHTML = `<tr><td colspan="6"><div class="loading-row"><div class="spinner small"></div>読み込み中です</div></td></tr>`;
   try {
     userRows = await api('listUsers', {}, 'アカウントを読み込んでいます');
-    const evalItems = await api('listEvalItems', {}, '評価項目を読み込んでいます');
-    critDeptList = [];
-    critDeptCount = {};
-    evalItems.items.filter(it => it.kind === '基準' && it.group).forEach(it => {
-      if (!critDeptCount[it.group]) { critDeptList.push(it.group); critDeptCount[it.group] = 0; }
-      critDeptCount[it.group]++;
-    });
     unsaved = false;
     body.innerHTML = userRows.map((u, i) => `
       <tr>
         <td>${esc(u.user_id)}</td>
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}${u.role === 'N3' ? `<br><select data-store-assign="${i}" style="width:200px;margin-top:6px">${storeOptions(u.store_name)}</select>` : ''}</td>
-        <td>${u.role !== 'N2' ? '<span class="muted">―</span>' : (critDeptList.length ? `<div class="job-cell">${critDeptList.map(d => `<label><input type="checkbox" data-cdept="${i}" value="${esc(d)}" ${(u.crit_depts || []).includes(d) ? 'checked' : ''}>${esc(d)}（${critDeptCount[d]}項目）</label>`).join('')}</div>` : '<span class="muted">定量の項目がありません</span>')}</td>
         <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id && !SELF_MENU_KEYS.includes(m.key) ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
@@ -1424,9 +1414,6 @@ async function saveRow(i) {
   const u = userRows[i];
   const row = document.querySelectorAll('#accountsBody tr')[i];
   const payload = { user_id: u.user_id };
-  if (row.querySelector('input[data-cdept]')) {
-    payload.crit_depts = [...row.querySelectorAll('input[data-cdept]:checked')].map(el => el.value);
-  }
   const storeSel = row.querySelector('select[data-store-assign]');
   if (storeSel) payload.store_name = storeSel.value;
   // 自分自身のメニューは変更できないため送らない
@@ -1435,7 +1422,6 @@ async function saveRow(i) {
   }
   const updated = await api('updateUser', payload, '保存しています');
   if (payload.menus) u.menus = (updated && updated.menus) || payload.menus;
-  if (payload.crit_depts) u.crit_depts = payload.crit_depts;
   if (payload.store_name !== undefined) u.store_name = payload.store_name;
 }
 
@@ -1481,6 +1467,7 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
   return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
     ${head}
+    <div style="margin:-4px 0 10px"><label style="font-size:14px;font-weight:700;cursor:pointer"><input type="checkbox" data-f="is_target" ${it.is_target === false ? '' : 'checked'} style="width:auto;margin-right:6px">評価対象者（幹部）</label></div>
     <div class="item-levels">
       ${area('l1', '評価1｜大幅改善要')}
       ${area('l2', '評価2｜基準未達')}
@@ -1536,7 +1523,7 @@ async function loadItems() {
 function readItemRows() {
   return [...document.querySelectorAll('#view-items .item-card')].map(card => {
     const o = { item_id: card.dataset.id || '', kind: card.dataset.kind || '定性' };
-    card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
+    card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
     return o;
   });
 }
@@ -1651,7 +1638,7 @@ function evalRowHtml(it) {
     it.metric ? `数値指標：${esc(it.metric)}` : '',
     it.indicator ? `指標：${esc(it.indicator)}` : ''
   ].filter(Boolean).map(t => `<div class="muted" style="font-size:12px">${t}</div>`).join('');
-  return `<tr${isCrit ? ` data-crit-row="${esc(it.item_id)}" data-crit-group="${esc(it.group)}" class="hidden"` : ''}>
+  return `<tr${isCrit ? ` data-crit-row="${esc(it.item_id)}" data-crit-group="${esc(it.group)}" ` : ''}>
     <td>${esc(it.no)}</td>
     <td>${esc(it.name)}</td>
     <td style="font-size:13px;line-height:1.7">${levels}${extras}</td>
@@ -1665,12 +1652,12 @@ function evalSectionKind() {
 function renderEvalForm() {
   const kind = evalSectionKind();
   const kindOf = it => (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
-  const items = evalItems.filter(it => kindOf(it) === kind);
+  const items = evalItems.filter(it => kindOf(it) === kind && it.is_target !== false);
   const title = { '定性': '定性評価（10項目）', '基準': '定量評価', '現場': '現場評価' }[kind];
   const head = '<thead><tr><th style="width:60px">No.</th><th>項目</th><th>評価の内容（1〜4）</th><th style="width:110px">評価</th></tr></thead>';
   let body;
   if (kind === '基準') {
-    body = [...new Set(items.map(it => it.group))].map(g => `<tr class="hidden" data-head-group="${esc(g)}"><td colspan="4" style="font-weight:700">${esc(g)}</td></tr>` + items.filter(it => it.group === g).map(it => evalRowHtml(it)).join('')).join('');
+    body = [...new Set(items.map(it => it.group))].map(g => `<tr data-head-group="${esc(g)}"><td colspan="4" style="font-weight:700">${esc(g)}</td></tr>` + items.filter(it => it.group === g).map(it => evalRowHtml(it)).join('')).join('');
   } else {
     body = items.map(it => evalRowHtml(it)).join('');
   }
@@ -1678,16 +1665,6 @@ function renderEvalForm() {
     <div id="evalTotal"></div>
     <h3 class="section-h">${title}</h3>
     ${items.length ? `<table>${head}<tbody>${body}</tbody></table>` : '<p class="muted">この区分の評価項目がまだありません（評価項目管理で作成できます）。</p>'}`;
-}
-// 定量評価：対象者の職種にあたる部門の項目だけ表示する
-function applyEvalCritFilter(critDepts) {
-  const depts = new Set(critDepts || []);
-  document.querySelectorAll('#evalInputBody tr[data-crit-row]').forEach(tr => {
-    tr.classList.toggle('hidden', !depts.has(tr.dataset.critGroup));
-  });
-  document.querySelectorAll('#evalInputBody tr[data-head-group]').forEach(tr => {
-    tr.classList.toggle('hidden', !depts.has(tr.dataset.headGroup));
-  });
 }
 // 選んだ段階の強調と、合計点の更新
 function updateEvalRows() {
@@ -1726,11 +1703,9 @@ async function loadEvalFor(userId) {
   showMsg($('evalInputMsg'), '');
   if (!userId) { $('evalInputBody').innerHTML = ''; unsaved = false; return; }
   if (!evalItems) return;
-  const target = evalTargets.find(u => u.user_id === userId);
   try {
     const d = await api('getStaffEval', { target_user_id: userId }, '評価を読み込んでいます');
     renderEvalForm();
-    applyEvalCritFilter(target ? target.crit_depts : []);
     applyEvalScores(d.scores || {});
     unsaved = false;
     if (d.updated_at) showMsg($('evalInputMsg'), `前回の保存：${d.updated_at}`, true);
