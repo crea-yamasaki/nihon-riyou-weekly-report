@@ -1468,7 +1468,7 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
   return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
     ${head}
-    <div style="margin:-4px 0 12px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">評価対象者（幹部）</div><div class="job-cell">${staffN2.map(u => `<label><input type="checkbox" data-target value="${esc(u.user_id)}" ${!it.targets || it.targets.includes(u.user_id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('') || '<span class="muted">幹部（N2）がいません</span>'}</div></div>
+    <div style="margin:-4px 0 12px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">評価対象者（幹部）</div><div class="job-cell" style="display:flex;flex-wrap:wrap;gap:8px 20px">${staffN2.map(u => `<label><input type="checkbox" data-target value="${esc(u.user_id)}" ${!it.targets || it.targets.includes(u.user_id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('') || '<span class="muted">幹部（N2）がいません</span>'}</div></div>
     <div class="item-levels">
       ${area('l1', '評価1｜大幅改善要')}
       ${area('l2', '評価2｜基準未達')}
