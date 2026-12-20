@@ -411,7 +411,6 @@ function evalTargetsFor_(me) {
 }
 // 評価の区分：定性＝管理者N1・幹部N2、定量＝記入者N4、現場＝店長N3
 function kindsForRole_(role) {
-  if (role === 'N1') return ['定性', '基準'];
   if (role === 'N4') return ['基準'];
   if (role === 'N3') return ['現場'];
   return ['定性'];
@@ -622,10 +621,10 @@ function listEvalResults_(req) {
     evals.filter(function (e) { return String(e.target_user_id) === tid; }).forEach(function (e) {
       const ev = byId[String(e.evaluator_id)];
       if (!ev) return;
-      // 評価者が記入する区分（管理者は定性と目標、幹部は定性、記入者は目標、店長は現場）
+      // 評価者が記入する区分（管理者は定性、幹部は定性、記入者は目標、店長は現場）
       const slots = [];
       if (String(ev.user_id) === tid) slots.push(['self', '定性']);
-      else if (ev.role === 'N1') { slots.push(['rep', '定性']); slots.push(['quant', '基準']); }
+      else if (ev.role === 'N1') slots.push(['rep', '定性']);
       else if (ev.role === 'N2') slots.push(['peer', '定性']);
       else if (ev.role === 'N4') slots.push(['quant', '基準']);
       else if (ev.role === 'N3' && myStores.indexOf(txt_(ev.store_name)) >= 0) slots.push(['store', '現場']);
@@ -710,8 +709,8 @@ function evalProgress_(period) {
     const hasField = mine.some(function (it) { return kindOfItem_(it) === '現場'; });
     const rep = hasQual ? pick(n1s, tid, 'rep') : [];
     const peer = hasQual ? pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer') : [];
-    // 目標評価の記入者：管理者（N1）と記入者（N4）
-    const quant = hasCrit ? pick(n1s.concat(n4s), tid, 'quant') : [];
+    // 目標評価の記入者：記入者（N4）
+    const quant = hasCrit ? pick(n4s, tid, 'quant') : [];
     const store = hasField ? pick(n3s.filter(function (x) { return managed.indexOf(txt_(x.store_name)) >= 0; }), tid, 'store') : [];
     const self = hasQual ? pick([t], tid, 'self') : [];
     const all = rep.concat(peer, quant, store, self);
