@@ -458,7 +458,7 @@
       <div id="itemsMsg"></div>
       <div class="row">
         <button class="btn solid" id="tabQual">定性評価</button>
-        <button class="btn" id="tabCrit">定量評価</button>
+        <button class="btn" id="tabCrit">目標評価</button>
         <button class="btn" id="tabField">現場評価</button>
       </div>
       <div id="itemsQualPage" class="hidden">
@@ -467,7 +467,7 @@
         <div class="row"><button class="btn sm" id="addQual">定性の項目を追加</button></div>
       </div>
       <div id="itemsCritPage" class="hidden">
-        <h3 class="section-h">定量評価（評価基準）</h3>
+        <h3 class="section-h">目標評価（評価基準）</h3>
         <div id="itemsCrit"></div>
         <div class="row"><button class="btn sm" id="addCrit">基準の項目を追加</button></div>
       </div>
@@ -523,14 +523,14 @@
         <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 38 C28 16 38 12 50 12 C64 12 72 18 70 38 C66 30 60 26 50 26 C42 26 34 30 30 38 Z"/></svg><div class="char-name">管理者（N1）</div><div class="char-desc">定性評価をつけます。評価の確認・アカウント管理を行います。</div></div>
         <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg><div class="char-name">幹部（N2）</div><div class="char-desc">定性評価をつけます。従業員（N2）の評価を受ける立場でもあります。</div></div>
         <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M31 36 L30 22 L37 26 L40 12 L46 20 L52 10 L56 20 L63 14 L64 26 L71 24 L69 38 Z"/></svg><div class="char-name">店長（N3）</div><div class="char-desc">担当店舗の管理者(幹部N2)の現場評価をつけます。</div></div>
-        <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M28 44 C26 18 38 10 50 10 C62 10 74 18 72 44 L76 88 C66 92 34 92 24 88 Z"/></svg><div class="char-name">記入者（N4）</div><div class="char-desc">定量評価の点を記入します。</div></div>
+        <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M28 44 C26 18 38 10 50 10 C62 10 74 18 72 44 L76 88 C66 92 34 92 24 88 Z"/></svg><div class="char-name">記入者（N4）</div><div class="char-desc">目標評価の点を記入します。</div></div>
       </div>
 
       <h3 class="section-h">1. 誰が誰を評価するか</h3>
       <p class="guide-note">評価を受けるのは、すべて従業員（N2）です。評価は3つに分けて行います。</p>
       <div class="who-head"><span>評価する人</span><span></span><span>評価する項目</span><span></span><span>評価を受ける人</span></div>
       <div class="who-row"><div class="who-by"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 38 C28 16 38 12 50 12 C64 12 72 18 70 38 C66 30 60 26 50 26 C42 26 34 30 30 38 Z"/></svg>管理者（N1）</span><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>幹部（N2）</span></div><div class="who-arrow">→</div><div class="who-what">定性評価<small>10項目（1〜4点）</small></div><div class="who-arrow">→</div><div class="who-to"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>従業員（N2）</span></div></div>
-      <div class="who-row"><div class="who-by"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M28 44 C26 18 38 10 50 10 C62 10 74 18 72 44 L76 88 C66 92 34 92 24 88 Z"/></svg>記入者（N4）</span></div><div class="who-arrow">→</div><div class="who-what">定量評価<small>評価対象に選ばれた項目</small></div><div class="who-arrow">→</div><div class="who-to"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>従業員（N2）</span></div></div>
+      <div class="who-row"><div class="who-by"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M28 44 C26 18 38 10 50 10 C62 10 74 18 72 44 L76 88 C66 92 34 92 24 88 Z"/></svg>記入者（N4）</span></div><div class="who-arrow">→</div><div class="who-what">目標評価<small>評価対象に選ばれた項目</small></div><div class="who-arrow">→</div><div class="who-to"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>従業員（N2）</span></div></div>
       <div class="who-row"><div class="who-by"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M31 36 L30 22 L37 26 L40 12 L46 20 L52 10 L56 20 L63 14 L64 26 L71 24 L69 38 Z"/></svg>店長（N3）</span></div><div class="who-arrow">→</div><div class="who-what">現場評価<small>現場の項目（評価項目管理で作成）</small></div><div class="who-arrow">→</div><div class="who-to"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>担当店舗の管理者(幹部N2)</span></div></div>
       <div class="guide-formula">それぞれの得点（100点満点）を足した合計点（300点満点）を表示します。</div>
       <p class="guide-note">自己評価は、得点に入れません。面談で本人と周りの見方の違いを確認する参考にします。</p>
@@ -552,10 +552,10 @@
         <li>評価者が、各項目に1〜4点を付けます。</li>
         <li>区分ごとに、評価者の点の平均を出します。</li>
         <li>平均を100点に換算します（平均 ÷ 4 × 100）。</li>
-        <li>定性・定量・現場の3つの得点を足します。これが合計点で、300点満点です。</li>
+        <li>定性・目標・現場の3つの得点を足します。これが合計点で、300点満点です。</li>
       </ol>
       <div class="guide-formula">
-        合計点 ＝ 定性の得点 ＋ 定量の得点 ＋ 現場の得点（各100点満点）
+        合計点 ＝ 定性の得点 ＋ 目標の得点 ＋ 現場の得点（各100点満点）
       </div>
 
       <h3 class="section-h">4. 定性評価（10項目）</h3>
@@ -575,7 +575,7 @@
         </tbody>
       </table>
 
-      <h3 class="section-h">5. 定量評価</h3>
+      <h3 class="section-h">5. 目標評価</h3>
       <table class="guide-table">
         <thead><tr><th style="width:60px">No.</th><th>評価項目</th></tr></thead>
         <tbody>
@@ -611,7 +611,7 @@
           <tr><td>30</td><td>店舗を越えた交流を増やす（沖縄）</td></tr>
         </tbody>
       </table>
-      <p class="guide-note">定量評価は、半年ごとに成果と取り組みを確認します。数値の定義は「数値指標・定義書」で照合します。</p>
+      <p class="guide-note">目標評価は、半年ごとに成果と取り組みを確認します。数値の定義は「数値指標・定義書」で照合します。</p>
 
       <h3 class="section-h">6. 現場評価</h3>
       <p class="guide-note">現場評価の項目は、評価項目管理の「現場評価」で作成します。項目がまだないあいだは、現場評価は合計点に入りません。</p>
@@ -620,7 +620,7 @@
       <ul class="guide-steps">
         <li>自己評価は、合計点に入れません。本人と周りの見方の違いを、面談で確認するための参考にします。</li>
         <li>自己評価も、評価の進捗に含みます。評価期間を終了するには、すべての評価者の記入が必要です。</li>
-        <li>定量評価の記入者（N4）は、評価項目管理で評価対象に選ばれた項目だけを評価します。</li>
+        <li>目標評価の記入者（N4）は、評価項目管理で評価対象に選ばれた項目だけを評価します。</li>
         <li>No.33（店長・役員共通の新設案）は試行中のため、合計点に含めません。</li>
       </ul>
     </div>
@@ -646,8 +646,8 @@
       <table id="evalProgressTable"><thead id="evalProgressHead"></thead><tbody id="evalProgressBody"></tbody></table>
     </div>
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
-    <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。定性・定量・現場を足した合計点（300点満点）を表示しています。</p>
-    <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>定性（N1・N2）</th><th>定量（N4）</th><th>現場（N3）</th><th>本人（参考）</th><th>合計点</th><th>計算根拠</th></tr></thead>
+    <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。定性・目標・現場を足した合計点（300点満点）を表示しています。</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>定性（N1・N2）</th><th>目標（N4）</th><th>現場（N3）</th><th>本人（参考）</th><th>合計点</th><th>計算根拠</th></tr></thead>
       <tbody id="evalCheckBody"></tbody></table></div>
     <h3 class="section-h">計算の根拠（誰がどんな評価をしたか）</h3>
     <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>区分</th><th>評価者</th><th>評価項目数</th><th>評価者の平均点</th></tr></thead>
@@ -1361,7 +1361,7 @@ function openModal(mode, target) {
           <option value="N2">幹部（N2：週報を提出）</option>
           <option value="N1">管理者（N1：評価・アカウント管理）</option>
           <option value="N3">店長（N3）</option>
-          <option value="N4">記入者（N4：定量評価を記入）</option>
+          <option value="N4">記入者（N4：目標評価を記入）</option>
         </select></div>
       <div class="field"><label class="lb" for="f_password">初期パスワード（4文字以上）</label><input id="f_password" type="password"></div>`;
   } else if (mode === 'edit') {
@@ -1674,7 +1674,7 @@ function renderEvalForm() {
   const kind = evalSectionKind();
   const kindOf = it => (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
   const items = evalItems.filter(it => kindOf(it) === kind && (it.targets || []).includes(String(evalTargetId)));
-  const title = { '定性': '定性評価（10項目）', '基準': '定量評価', '現場': '現場評価' }[kind];
+  const title = { '定性': '定性評価（10項目）', '基準': '目標評価', '現場': '現場評価' }[kind];
   const head = '<thead><tr><th style="width:60px">No.</th><th>項目</th><th>評価の内容（1〜4）</th><th style="width:110px">評価</th></tr></thead>';
   let body;
   body = items.map(it => evalRowHtml(it)).join('');
@@ -1797,7 +1797,7 @@ async function printEvalReport(tid) {
   const cat = await api('listEvalItems', {}, '評価項目を読み込んでいます');
   const byId = {};
   cat.items.forEach(it => { byId[it.item_id] = it; });
-  const kindLabel = k => k === '基準' ? '定量' : (k === '現場' ? '現場' : '定性');
+  const kindLabel = k => k === '基準' ? '目標' : (k === '現場' ? '現場' : '定性');
   const kindOrder = k => k === '基準' ? 1 : (k === '現場' ? 2 : 0);
   const det = r.details || [];
   const ids = new Set();
@@ -1819,7 +1819,7 @@ async function printEvalReport(tid) {
   const pt = v => (v === null || v === undefined) ? '―' : v.toFixed(1);
   const rowsDef = [
     ['定性評価（管理者N1・幹部N2）', r.qual, r.parts.qual, true],
-    ['定量評価（記入者N4）', r.quant, r.parts.quant, true],
+    ['目標評価（記入者N4）', r.quant, r.parts.quant, true],
     ['現場評価（店長N3）', r.field, r.parts.field, true],
     ['本人（参考・得点に入れない）', r.self, null, false]
   ];
@@ -1838,7 +1838,7 @@ async function printEvalReport(tid) {
     <table><thead><tr><th>区分</th><th>評価者数</th><th>平均点（1〜4）</th><th>100点換算</th><th>合計点への寄与</th></tr></thead>
       <tbody>${gRows}</tbody></table>
     <p class="formula"><b>計算式：</b>${evalFormula(r)}　／　<b>合計点：</b>${r.total === null ? '―' : r.total.toFixed(1)} / ${r.total_max}${r.partial ? '（未評価の区分を除いて計算）' : ''}</p>
-    <p class="note">各区分の平均点を100点に換算（平均 ÷ 4 × 100）し、定性・定量・現場を足して合計点（300点満点）とします。本人（参考）は合計点に含めていません。</p>`;
+    <p class="note">各区分の平均点を100点に換算（平均 ÷ 4 × 100）し、定性・目標・現場を足して合計点（300点満点）とします。本人（参考）は合計点に含めていません。</p>`;
   window.print();
 }
 function evalCheckPeriodName() {
@@ -1853,7 +1853,7 @@ $('evalPdfBtn').addEventListener('click', async () => {
 // 計算根拠の式（例：3.25×40% + 2.50×20% + 3.00×40% = 3.05）
 // 計算根拠の式（例：定性 83.3 ＋ 定量 75.0 ＋ 現場 66.7 ＝ 225.0）
 function evalFormula(r) {
-  const parts = [['定性', r.parts.qual], ['定量', r.parts.quant], ['現場', r.parts.field]].filter(p => p[1] !== null && p[1] !== undefined);
+  const parts = [['定性', r.parts.qual], ['目標', r.parts.quant], ['現場', r.parts.field]].filter(p => p[1] !== null && p[1] !== undefined);
   if (!parts.length) return '―';
   const body = parts.map(p => `${p[0]} ${p[1].toFixed(1)}`).join(' ＋ ');
   return `${body} ＝ ${r.total.toFixed(1)}`;
