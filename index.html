@@ -182,6 +182,19 @@
   .ed-f { display:flex; flex-direction:column; gap:4px; flex:1 1 180px; }
   .ed-f input { width:100%; }
   .ed-wide { flex:1 1 420px; }
+  .char-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin:8px 0 28px; }
+  .char-card { border:1px solid var(--soft); background:var(--panel); padding:16px 12px; text-align:center; }
+  .char-card svg { width:96px; height:106px; fill:var(--ink); display:block; margin:0 auto; }
+  .char-name { font-weight:600; margin-top:8px; font-size:15px; }
+  .char-desc { font-size:13px; line-height:1.6; color:var(--sub); text-align:left; margin-top:8px; }
+  .who-head, .who-row { display:grid; grid-template-columns:minmax(0,1fr) 28px minmax(0,1.2fr) 28px minmax(0,1fr); gap:8px; align-items:center; }
+  .who-head { font-size:12px; color:var(--sub); margin-bottom:6px; }
+  .who-row { border:1px solid var(--soft); background:var(--panel); padding:12px 14px; margin-bottom:8px; }
+  .who-by, .who-to { font-weight:600; font-size:15px; }
+  .who-what { background:var(--tint); padding:8px 10px; font-weight:600; font-size:15px; }
+  .who-what small { display:block; font-weight:400; color:var(--sub); font-size:12px; }
+  .who-arrow { text-align:center; font-size:20px; color:var(--red); font-weight:700; }
+  @media (max-width:760px) { .who-head { display:none; } .who-row { grid-template-columns:1fr; } .who-arrow { transform:rotate(90deg); } }
   .section-h { font-size:16px; font-weight:600; margin:40px 0 12px; color:var(--ink); border-left:4px solid var(--red); padding-left:10px; }
   .detail { margin-top:30px; border-top:1px solid var(--line); padding-top:22px; }
   .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
@@ -504,57 +517,24 @@
     <div class="title"><h2>評価の説明</h2><span class="en">How Evaluation Works</span></div>
     <div class="guide">
 
-      <h3 class="section-h">1. 評価の流れ</h3>
-      <p class="guide-note">従業員（N2）ごとに、3つの区分で評価します。各区分を100点に換算し、3つを足した合計点（300点満点）を得点として表示します。</p>
-      <div class="flow">
-        <div class="flow-box">定性評価<small>10項目</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box">評価者の平均<small>管理者N1・幹部N2</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box">100点に換算<small>平均 ÷ 4 × 100</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box flow-result">定性の得点</div>
-      </div>
-      <div class="flow">
-        <div class="flow-box">定量評価<small>部門別の項目</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box">評価者の平均<small>記入者N4</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box">100点に換算<small>平均 ÷ 4 × 100</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box flow-result">定量の得点</div>
-      </div>
-      <div class="flow">
-        <div class="flow-box">現場評価<small>現場の項目</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box">評価者の平均<small>店長N3</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box">100点に換算<small>平均 ÷ 4 × 100</small></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-box flow-result">現場の得点</div>
-      </div>
-      <div class="flow">
-        <div class="flow-box flow-result">定性の得点</div>
-        <div class="flow-arrow">＋</div>
-        <div class="flow-box flow-result">定量の得点</div>
-        <div class="flow-arrow">＋</div>
-        <div class="flow-box flow-result">現場の得点</div>
-        <div class="flow-arrow">＝</div>
-        <div class="flow-box flow-total">合計点（300点満点）</div>
+      <h3 class="section-h">登場人物</h3>
+      <div class="char-grid">
+        <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 38 C28 16 38 12 50 12 C64 12 72 18 70 38 C66 30 60 26 50 26 C42 26 34 30 30 38 Z"/></svg><div class="char-name">管理者（N1）</div><div class="char-desc">定性評価をつけます。評価の確認・アカウント管理を行います。</div></div>
+        <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg><div class="char-name">幹部（N2）</div><div class="char-desc">定性評価をつけます。従業員（N2）の評価を受ける立場でもあります。</div></div>
+        <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M31 36 L30 22 L37 26 L40 12 L46 20 L52 10 L56 20 L63 14 L64 26 L71 24 L69 38 Z"/></svg><div class="char-name">店長（N3）</div><div class="char-desc">担当店舗の従業員の現場評価をつけます。</div></div>
+        <div class="char-card"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M28 44 C26 18 38 10 50 10 C62 10 74 18 72 44 L76 88 C66 92 34 92 24 88 Z"/></svg><div class="char-name">記入者（N4）</div><div class="char-desc">定量評価の点を記入します。</div></div>
       </div>
 
-      <h3 class="section-h">2. 評価する人</h3>
-      <table class="guide-table">
-        <thead><tr><th>区分</th><th>評価する人</th><th>評価する項目</th></tr></thead>
-        <tbody>
-          <tr><td>定性評価</td><td>管理者（N1）・幹部（N2）</td><td>定性10項目</td></tr>
-          <tr><td>定量評価</td><td>記入者（N4）</td><td>対象者の職種にあたる部門の定量項目</td></tr>
-          <tr><td>現場評価</td><td>店長（N3）（担当店舗の従業員が対象）</td><td>現場評価の項目</td></tr>
-        </tbody>
-      </table>
+      <h3 class="section-h">1. 誰が誰を評価するか</h3>
+      <p class="guide-note">評価を受けるのは、すべて従業員（N2）です。評価は3つに分けて行います。</p>
+      <div class="who-head"><span>評価する人</span><span></span><span>評価する項目</span><span></span><span>評価を受ける人</span></div>
+      <div class="who-row"><div class="who-by">管理者（N1）<br>幹部（N2）</div><div class="who-arrow">→</div><div class="who-what">定性評価<small>10項目（1〜4点）</small></div><div class="who-arrow">→</div><div class="who-to">従業員（N2）</div></div>
+      <div class="who-row"><div class="who-by">記入者（N4）</div><div class="who-arrow">→</div><div class="who-what">定量評価<small>対象者の職種にあたる部門の項目</small></div><div class="who-arrow">→</div><div class="who-to">従業員（N2）</div></div>
+      <div class="who-row"><div class="who-by">店長（N3）</div><div class="who-arrow">→</div><div class="who-what">現場評価<small>現場の項目（評価項目管理で作成）</small></div><div class="who-arrow">→</div><div class="who-to">担当店舗の従業員（N2）</div></div>
+      <div class="guide-formula">それぞれの得点（100点満点）を足した合計点（300点満点）を表示します。</div>
       <p class="guide-note">自己評価は、得点に入れません。面談で本人と周りの見方の違いを確認する参考にします。</p>
 
-      <h3 class="section-h">3. 点数の付け方</h3>
+      <h3 class="section-h">2. 点数の付け方</h3>
       <table class="guide-table">
         <thead><tr><th>点数</th><th>評価</th></tr></thead>
         <tbody>
@@ -566,7 +546,7 @@
       </table>
       <p class="guide-note">各項目を4段階で評価します。</p>
 
-      <h3 class="section-h">4. 計算のしかた</h3>
+      <h3 class="section-h">3. 計算のしかた</h3>
       <ol class="guide-steps">
         <li>評価者が、各項目に1〜4点を付けます。</li>
         <li>区分ごとに、評価者の点の平均を出します。</li>
@@ -577,7 +557,7 @@
         合計点 ＝ 定性の得点 ＋ 定量の得点 ＋ 現場の得点（各100点満点）
       </div>
 
-      <h3 class="section-h">5. 定性評価（10項目）</h3>
+      <h3 class="section-h">4. 定性評価（10項目）</h3>
       <table class="guide-table">
         <thead><tr><th>No.</th><th>評価項目</th></tr></thead>
         <tbody>
@@ -594,7 +574,7 @@
         </tbody>
       </table>
 
-      <h3 class="section-h">6. 定量評価（部門別）</h3>
+      <h3 class="section-h">5. 定量評価（部門別）</h3>
       <table class="guide-table">
         <thead><tr><th>部門</th><th>評価項目</th></tr></thead>
         <tbody>
@@ -610,10 +590,10 @@
       </table>
       <p class="guide-note">定量評価は、半年ごとに成果と取り組みを確認します。数値の定義は「数値指標・定義書」で照合します。</p>
 
-      <h3 class="section-h">7. 現場評価</h3>
+      <h3 class="section-h">6. 現場評価</h3>
       <p class="guide-note">現場評価の項目は、評価項目管理の「現場評価」で作成します。項目がまだないあいだは、現場評価は合計点に入りません。</p>
 
-      <h3 class="section-h">8. 注意</h3>
+      <h3 class="section-h">7. 注意</h3>
       <ul class="guide-steps">
         <li>自己評価は、合計点に入れません。本人と周りの見方の違いを、面談で確認するための参考にします。</li>
         <li>自己評価も、評価の進捗に含みます。評価期間を終了するには、すべての評価者の記入が必要です。</li>
