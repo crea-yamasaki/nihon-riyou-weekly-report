@@ -151,6 +151,13 @@
   .status-line { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:22px; }
   .status-line .muted { font-size:12px; }
   .field { margin-bottom:22px; }
+  .goal-title { font-size:18px; font-weight:600; margin:0 0 14px; color:var(--ink); border-left:4px solid var(--red); padding-left:10px; }
+  .goal-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; margin-bottom:40px; }
+  .goal-card { border:2px solid var(--red); background:var(--panel); border-radius:var(--r); padding:20px 22px; }
+  .goal-no { font-size:13px; letter-spacing:.12em; color:var(--red); font-weight:600; }
+  .goal-label { font-size:15px; margin:6px 0 10px; min-height:2.6em; line-height:1.5; }
+  .goal-num { font-size:56px; font-weight:700; line-height:1.05; color:var(--ink); white-space:nowrap; }
+  .goal-unit { font-size:20px; font-weight:600; margin-left:4px; }
   .section-h { font-size:16px; font-weight:600; margin:40px 0 12px; color:var(--ink); border-left:4px solid var(--red); padding-left:10px; }
   .detail { margin-top:30px; border-top:1px solid var(--line); padding-top:22px; }
   .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
@@ -291,6 +298,15 @@
   <main>
     <!-- ログイン直後のメニュー（N1・N2共通） -->
     <section id="view-home" class="hidden">
+      <h3 class="goal-title">2027年目標</h3>
+      <div class="goal-grid">
+        <div class="goal-card"><div class="goal-no">1</div><div class="goal-label">全店舗売上</div><div><span class="goal-num">8</span><span class="goal-unit">億円</span></div></div>
+        <div class="goal-card"><div class="goal-no">2</div><div class="goal-label">既存店の売上（前年比）</div><div><span class="goal-num">+8</span><span class="goal-unit">%</span></div></div>
+        <div class="goal-card"><div class="goal-no">3</div><div class="goal-label">新店舗数</div><div><span class="goal-num">5</span><span class="goal-unit">店舗</span></div></div>
+        <div class="goal-card"><div class="goal-no">4</div><div class="goal-label">年末の営業店舗数</div><div><span class="goal-num">22</span><span class="goal-unit">店舗</span></div></div>
+        <div class="goal-card"><div class="goal-no">5</div><div class="goal-label">新しく働き始める仲間</div><div><span class="goal-num">20</span><span class="goal-unit">名</span></div></div>
+        <div class="goal-card"><div class="goal-no">6</div><div class="goal-label">既存スタッフの年間離職率</div><div><span class="goal-num">5</span><span class="goal-unit">%</span></div></div>
+      </div>
       <div class="home-menu">
         <div class="home-group" id="grpWeekly">
           <h3 class="home-h">週報</h3>
