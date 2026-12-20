@@ -587,7 +587,7 @@
 
       <h3 class="section-h">6. 現場評価</h3>
       <table class="guide-table">
-        <thead><tr><th style="width:60px">No.</th><th>評価項目</th></tr></thead>
+        <thead><tr><th style="width:60px">No.</th><th>評価項目</th><th>該当者</th></tr></thead>
         <tbody id="guideFieldBody"></tbody>
       </table>
       <p class="guide-note">現場評価の項目は、評価項目管理の「現場評価」で作成します。項目がまだないあいだは、現場評価は合計点に入りません。</p>
@@ -1997,7 +1997,7 @@ async function renderGuideItems() {
     const crit = d.items.filter(it => it.kind === '基準');
     const field = d.items.filter(it => it.kind === '現場');
     $('guideCritBody').innerHTML = crit.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(who(it))}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">まだ項目がありません</td></tr>';
-    $('guideFieldBody').innerHTML = field.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">まだ項目がありません</td></tr>';
+    $('guideFieldBody').innerHTML = field.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(who(it))}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">まだ項目がありません</td></tr>';
   } catch (e) {
     showMsg($('evalGuideMsg') || $('itemsMsg'), e.message);
   }
