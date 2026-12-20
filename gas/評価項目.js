@@ -589,7 +589,6 @@ function listEvalItems_() {
 
 // 評価項目を保存（シートの内容を入れ替える）
 function saveEvalItems_(req) {
-  if (req.crit_targets && typeof req.crit_targets === 'object') saveCritTargets_(req.crit_targets);
   const items = Array.isArray(req.items) ? req.items : [];
   const rows = [];
   rows.push(['e_note', EVAL_NOTE_KIND, '', '', txt_(req.note), '', '', '', '', '', '', '']);
