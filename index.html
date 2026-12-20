@@ -1773,7 +1773,7 @@ function renderEvalMatrix(targets) {
   // 本人の評価は、本人の列（従業員の名前の列）に出す。その列がない人（N2が1人だけ等）のために、本人の列を別に用意する
   const hasOwnCol = t => cols.some(c => c.id === t.target_user_id);
   const needSelfCol = targets.some(t => !hasOwnCol(t));
-  $('evalProgressHead').innerHTML = `<tr><th rowspan="2">従業員（N2）</th>${groupHead}${needSelfCol ? '<th rowspan="2">本人（参考）</th>' : ''}<th rowspan="2">進捗</th></tr>
+  $('evalProgressHead').innerHTML = `<tr><th rowspan="2">従業員（N2）</th>${groupHead}${needSelfCol ? '<th rowspan="2">本人（参考）</th>' : ''}<th rowspan="2">進捗</th><th rowspan="2">まだの人</th></tr>
     <tr>${cols.map(c => `<th style="font-size:12px">${esc(c.name)}</th>`).join('')}</tr>`;
   const stCell = (ok) => ok ? '<td style="text-align:center" class="pg-done">済</td>' : '<td style="text-align:center" class="pg-todo">未</td>';
   $('evalProgressBody').innerHTML = targets.map(t => {
@@ -1787,8 +1787,13 @@ function renderEvalMatrix(targets) {
     }).join('');
     const selfCell = !needSelfCol ? '' : (hasOwnCol(t) ? '<td class="muted" style="text-align:center">―</td>'
       : (sv ? stCell(sv.done) : '<td class="muted" style="text-align:center">—</td>'));
-    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td>${cells}${selfCell}<td><b>${t.done}/${t.total}</b></td></tr>`;
-  }).join('') || `<tr><td colspan="${cols.length + (needSelfCol ? 3 : 2)}" class="muted">従業員（N2）が登録されていません</td></tr>`;
+    // まだの人：誰が、どの区分の評価をまだ出していないか
+    const short = { rep: '管理者', peer: '幹部', quant: '記入者', store: '店長', self: '本人' };
+    const pending = order.flatMap(g => (t[g] || []).filter(x => !x.done).map(x => `${esc(x.name)}（${short[g]}）`))
+      .concat(sv && !sv.done ? [`${esc(sv.name)}（本人）`] : []);
+    const pendingCell = pending.length ? `<td class="pg-todo" style="font-size:13px">${pending.join('、')}</td>` : '<td class="pg-done" style="font-size:13px">すべて済</td>';
+    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td>${cells}${selfCell}<td><b>${t.done}/${t.total}</b></td>${pendingCell}</tr>`;
+  }).join('') || `<tr><td colspan="${cols.length + (needSelfCol ? 4 : 3)}" class="muted">従業員（N2）が登録されていません</td></tr>`;
 }
 // 該当者の評価レポート（印刷画面で「PDFとして保存」を選ぶとPDFになります）
 let lastEvalRows = [];
