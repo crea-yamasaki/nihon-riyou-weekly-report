@@ -10,7 +10,7 @@ const SHEET_DEFS = {
   staff_evals: ['target_user_id', 'evaluator_id', 'scores', 'total', 'updated_at', 'period'],
   eval_periods: ['period', 'status', 'started_at', 'ended_at']
 };
-const ROLES = ['N1', 'N2', 'N3'];
+const ROLES = ['N1', 'N2', 'N3', 'N4'];
 const TZ = 'Asia/Tokyo';
 const SESSION_HOURS = 24 * 14;
 
@@ -387,6 +387,8 @@ function ensureSheet_(name) {
 function evalTargetsFor_(me) {
   const n2 = sheetRows_('users').filter(function (u) { return u.role === 'N2' && isActive_(u); });
   if (me.role === 'N1') return n2;
+  // 記入者（N4）：定量評価を記入する対象は全従業員（評価を記入の権限がある人だけ）
+  if (me.role === 'N4') return parseMenus_(me.menus, me.role).indexOf('eval_input') >= 0 ? n2 : [];
   // 従業員（N2）：自己評価は全員できる。他の幹部（N2）の評価は、評価を記入の権限がある人だけ
   if (me.role === 'N2') {
     const canPeer = parseMenus_(me.menus, me.role).indexOf('eval_input') >= 0;
@@ -399,6 +401,20 @@ function evalTargetsFor_(me) {
   if (!st) return [];
   const adminId = txt_(st.admin_name);
   return n2.filter(function (u) { return String(u.user_id) === adminId; });
+}
+// 評価の区分：定性＝管理者N1・幹部N2、定量＝記入者N4、現場＝店長N3
+function kindForRole_(role) {
+  if (role === 'N4') return '基準';
+  if (role === 'N3') return '現場';
+  return '定性';
+}
+// 評価項目のID → 区分（基準・現場・定性）
+function itemKindMap_() {
+  const m = {};
+  listEvalItems_().items.forEach(function (it) {
+    m[String(it.item_id)] = (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
+  });
+  return m;
 }
 function staffTarget_(me, userId) {
   const u = findUser_(userId);
@@ -507,7 +523,11 @@ function saveStaffEval_(me, req) {
   const period = currentPeriodOrThrow_();
   const raw = req.scores && typeof req.scores === 'object' ? req.scores : {};
   const scores = {};
+  // 自分の区分の項目だけ保存する（定性＝N1・N2、定量＝N4、現場＝N3）
+  const want = kindForRole_(me.role);
+  const kinds = itemKindMap_();
   Object.keys(raw).forEach(function (k) {
+    if ((kinds[k] || '定性') !== want) return;
     const v = raw[k];
     if (v === '' || v === null || v === undefined) return;
     const n = Number(v);
@@ -524,8 +544,10 @@ function seedRandomEvals_() {
   const period = currentPeriodOrThrow_();
   const prog = evalProgress_(period);
   const items = listEvalItems_().items;
-  const qual = items.filter(function (it) { return it.kind !== '基準'; });
-  const crit = items.filter(function (it) { return it.kind === '基準'; });
+  const kindOf = function (it) { return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性'; };
+  const qual = items.filter(function (it) { return kindOf(it) === '定性'; });
+  const field = items.filter(function (it) { return kindOf(it) === '現場'; });
+  const crit = items.filter(function (it) { return kindOf(it) === '基準'; });
   const rnd = function () { return 1 + Math.floor(Math.random() * 4); };
   let count = 0;
   prog.targets.forEach(function (t) {
@@ -533,19 +555,26 @@ function seedRandomEvals_() {
     const depts = parseJobs_(target ? target.job_types : '').map(function (j) { return JOB_TO_DEPT_[j]; }).filter(Boolean);
     const cs = crit.filter(function (it) { return depts.indexOf(it.group) >= 0; });
     const critSelected = cs.map(function (it) { return it.item_id; });
-    t.rep.concat(t.peer, t.store, t.self).forEach(function (ev) {
-      const sc = {};
-      qual.concat(cs).forEach(function (it) { sc[it.item_id] = rnd(); });
-      upsertStaffEval_(ev.evaluator_id, t.target_user_id, period, sc, critSelected);
-      count++;
+    const plan = [
+      [t.rep.concat(t.peer, t.self), qual],
+      [t.quant, cs],
+      [t.store, field]
+    ];
+    plan.forEach(function (p) {
+      if (!p[1].length) return;
+      p[0].forEach(function (ev) {
+        const sc = {};
+        p[1].forEach(function (it) { sc[it.item_id] = rnd(); });
+        upsertStaffEval_(ev.evaluator_id, t.target_user_id, period, sc, critSelected);
+        count++;
+      });
     });
   });
   return { seeded: count, period: period };
 }
 
 // ===== 評価の確認（N1）：N2ごとの評価を、代表40％・他の幹部20％・店長・現場40％で合算 =====
-// 各評価者の点＝その人が付けた項目の平均（1〜4）。区分ごとに平均し、重みで合算する
-const EVAL_WEIGHTS_ = { rep: 0.4, peer: 0.2, store: 0.4 };
+// 各評価者の点＝その人が付けた項目の平均（1〜4）。区分ごとに平均し、区分を100点に換算して合計する（300点満点）
 function scoresOf_(raw) {
   let stored = {};
   if (txt_(raw)) { try { stored = JSON.parse(txt_(raw)) || {}; } catch (e) { stored = {}; } }
@@ -561,11 +590,19 @@ function listEvalResults_(req) {
   users.forEach(function (u) { byId[String(u.user_id)] = u; });
   const stores = sheetRows_('stores');
   const evals = sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; });
+  const kinds = itemKindMap_();
+  const items = listEvalItems_().items;
+  const kindOf = function (it) { return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性'; };
+  // 区分の有無（項目が1つもない区分は合計に入れない）
+  const has = { qual: items.some(function (it) { return kindOf(it) === '定性'; }),
+    quant: items.some(function (it) { return kindOf(it) === '基準'; }),
+    field: items.some(function (it) { return kindOf(it) === '現場'; }) };
+  const requiredKeys = ['qual', 'quant', 'field'].filter(function (k) { return has[k]; });
   return users.filter(function (u) { return u.role === 'N2' && isActive_(u); }).map(function (t) {
     const tid = String(t.user_id);
     const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
-    const groups = { rep: [], peer: [], store: [], self: [] };
+    const groups = { rep: [], peer: [], quant: [], store: [], self: [] };
     const details = [];
     evals.filter(function (e) { return String(e.target_user_id) === tid; }).forEach(function (e) {
       const ev = byId[String(e.evaluator_id)];
@@ -573,35 +610,46 @@ function listEvalResults_(req) {
       let group = null;
       if (String(ev.user_id) === tid) group = 'self';
       else if (ev.role === 'N1') group = 'rep';
-      else if (ev.role === 'N2' && String(ev.user_id) !== tid) group = 'peer';
+      else if (ev.role === 'N2') group = 'peer';
+      else if (ev.role === 'N4') group = 'quant';
       else if (ev.role === 'N3' && myStores.indexOf(txt_(ev.store_name)) >= 0) group = 'store';
       if (!group) return;
+      const want = group === 'quant' ? '基準' : (group === 'store' ? '現場' : '定性');
       const sc = scoresOf_(e.scores);
-      const vals = Object.keys(sc).map(function (k) { return Number(sc[k]); }).filter(function (v) { return v >= 1 && v <= 4; });
+      const clean = {};
+      Object.keys(sc).forEach(function (k) {
+        const v = Number(sc[k]);
+        if (v >= 1 && v <= 4 && (kinds[k] || '定性') === want) clean[k] = v;
+      });
+      const vals = Object.keys(clean).map(function (k) { return clean[k]; });
       if (!vals.length) return;
       const avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
       groups[group].push(avg);
-      const clean = {};
-      Object.keys(sc).forEach(function (k) { const v = Number(sc[k]); if (v >= 1 && v <= 4) clean[k] = v; });
       details.push({ group: group, user_id: String(ev.user_id), name: txt_(ev.name), items: vals.length, avg: avg, scores: clean });
     });
-    const stat = function (k) {
-      const arr = groups[k];
+    const stat = function (arr) {
       return { avg: arr.length ? arr.reduce(function (a, b) { return a + b; }, 0) / arr.length : null, count: arr.length };
     };
-    const rep = stat('rep'), peer = stat('peer'), store = stat('store'), self = stat('self');
-    const avail = [['rep', rep], ['peer', peer], ['store', store]].filter(function (x) { return x[1].avg !== null; });
-    const wsum = avail.reduce(function (a, x) { return a + EVAL_WEIGHTS_[x[0]]; }, 0);
-    const total = wsum ? avail.reduce(function (a, x) { return a + EVAL_WEIGHTS_[x[0]] * x[1].avg; }, 0) / wsum : null;
+    const qual = stat(groups.rep.concat(groups.peer));
+    const quant = stat(groups.quant);
+    const field = stat(groups.store);
+    const self = stat(groups.self);
+    const to100 = function (s) { return s.avg === null ? null : s.avg / 4 * 100; };
+    const parts = { qual: to100(qual), quant: to100(quant), field: to100(field) };
+    const avail = requiredKeys.filter(function (k) { return parts[k] !== null; });
+    const total = avail.length ? avail.reduce(function (a, k) { return a + parts[k]; }, 0) : null;
     return {
       user_id: tid, name: txt_(t.name), stores: myStores,
-      rep: rep, peer: peer, store: store, self: self,
+      qual: qual, quant: quant, field: field, self: self,
+      rep: stat(groups.rep), peer: stat(groups.peer),
       details: details.slice().sort(function (a, b) {
-        const o = { rep: 0, peer: 1, store: 2, self: 3 };
+        const o = { rep: 0, peer: 1, quant: 2, store: 3, self: 4 };
         return o[a.group] - o[b.group];
       }),
-      total: total, total100: total === null ? null : total / 4 * 100,
-      partial: avail.length > 0 && avail.length < 3
+      parts: parts,
+      total: total,
+      total_max: requiredKeys.length * 100,
+      partial: avail.length > 0 && avail.length < requiredKeys.length
     };
   });
 }
@@ -614,7 +662,12 @@ function evalProgress_(period) {
   const n1s = active.filter(function (u) { return u.role === 'N1'; });
   const n2s = active.filter(function (u) { return u.role === 'N2'; });
   const n3s = active.filter(function (u) { return u.role === 'N3'; });
+  const n4s = active.filter(function (u) { return u.role === 'N4'; });
   const stores = sheetRows_('stores');
+  const items = listEvalItems_().items;
+  const kindOf = function (it) { return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性'; };
+  const hasField = items.some(function (it) { return kindOf(it) === '現場'; });
+  const critGroups = items.filter(function (it) { return kindOf(it) === '基準'; }).map(function (it) { return it.group; });
   const done = {};
   sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; }).forEach(function (e) {
     if (Object.keys(scoresOf_(e.scores)).length) done[String(e.target_user_id) + '|' + String(e.evaluator_id)] = true;
@@ -628,14 +681,17 @@ function evalProgress_(period) {
     const tid = String(t.user_id);
     const managed = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
+    const depts = parseJobs_(t.job_types).map(function (j) { return JOB_TO_DEPT_[j]; }).filter(Boolean);
+    const hasCrit = depts.some(function (d) { return critGroups.indexOf(d) >= 0; });
     const rep = pick(n1s, tid, 'rep');
     const peer = pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer');
-    const store = pick(n3s.filter(function (x) { return managed.indexOf(txt_(x.store_name)) >= 0; }), tid, 'store');
+    const quant = hasCrit ? pick(n4s, tid, 'quant') : [];
+    const store = hasField ? pick(n3s.filter(function (x) { return managed.indexOf(txt_(x.store_name)) >= 0; }), tid, 'store') : [];
     const self = pick([t], tid, 'self');
-    const all = rep.concat(peer, store, self);
+    const all = rep.concat(peer, quant, store, self);
     return {
       target_user_id: tid, name: txt_(t.name), stores: managed,
-      rep: rep, peer: peer, store: store, self: self,
+      rep: rep, peer: peer, quant: quant, store: store, self: self,
       done: all.filter(function (x) { return x.done; }).length, total: all.length
     };
   });
@@ -730,7 +786,9 @@ const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'eval_input', 'eval_guide'
 // 自分自身で変更できるメニュー（ほかは現状を維持）
 const SELF_MENU_KEYS_ = ['weekly_input', 'eval_guide'];
 function defaultMenus_(role) {
-  return role === 'N1' ? MENU_KEYS_.slice() : ['weekly_input'];
+  if (role === 'N1') return MENU_KEYS_.slice();
+  if (role === 'N4') return ['eval_input'];
+  return ['weekly_input'];
 }
 // 未設定（空）のアカウントは権限ごとの初期値にする
 function parseMenus_(v, role) {
