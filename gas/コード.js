@@ -68,14 +68,7 @@ function route_(req) {
   if (act === 'saveMyReport') return saveMyReport_(me, req);
   if (act === 'listMyReports') return listMyReports_(me);
   // 評価を記入：対象者の一覧・評価（N1は全N2、N3は自分の店舗の店舗管理者）
-  if (act === 'listEvalTargets') {
-    const map = critTargetsMap_();
-    return evalTargetsFor_(me).map(function (u) {
-      const p = publicUser_(u);
-      p.crit_depts = critDeptsOf_(map, u.user_id);
-      return p;
-    });
-  }
+  if (act === 'listEvalTargets') return evalTargetsFor_(me).map(publicUser_);
   if (act === 'getStaffEval') return getStaffEval_(me, req);
   if (act === 'saveStaffEval') return saveStaffEval_(me, req);
   if (act === 'getEvalPeriod') return evalPeriodInfo_();
@@ -214,12 +207,7 @@ function createUser_(req) {
 
 // 一覧：各従業員（N2）の定量の担当部門を付けて返す
 function listUsers_() {
-  const map = critTargetsMap_();
-  return sheetRows_('users').map(function (u) {
-    const p = publicUser_(u);
-    p.crit_depts = critDeptsOf_(map, u.user_id);
-    return p;
-  });
+  return sheetRows_('users').map(publicUser_);
 }
 function updateUser_(req, me) {
   const u = findUser_(req.user_id);
@@ -258,18 +246,6 @@ function updateUser_(req, me) {
     } else {
       changes.menus = menusToCell_(reqMenus);
     }
-  }
-  // 定量の担当部門（従業員N2のみ）：部門ごとの対象者を付け替える
-  if (req.crit_depts !== undefined && u.role === 'N2') {
-    const want = (Array.isArray(req.crit_depts) ? req.crit_depts : []).map(String);
-    const oldId = String(u.user_id);
-    const map = critTargetsMap_();
-    Object.keys(map).forEach(function (d) {
-      map[d] = (map[d] || []).map(function (x) { return x === oldId ? targetId : x; })
-        .filter(function (x) { return x !== targetId; });
-    });
-    want.forEach(function (d) { map[d] = (map[d] || []).concat([targetId]); });
-    saveCritTargets_(map);
   }
   updateRow_('users', u._row, changes);
   return publicUser_(findUser_(targetId));
@@ -458,39 +434,6 @@ const JOB_TO_DEPT_ = {
   '店舗運営管理': '店舗運営管理', '技術管理': '技術管理', '社内活動': '社内活動・イベント・サークル', '総務': '総務・経理'
 };
 
-// 定量評価の部門ごとの対象者（部門名 → 対象者IDの配列）
-// 未設定のときは、従来の職種（job_types）から作る
-const CRIT_TARGETS_KEY_ = 'crit_targets';
-function critTargetsMap_() {
-  const row = siteRow_(CRIT_TARGETS_KEY_);
-  if (row && txt_(row.value)) {
-    try { return JSON.parse(txt_(row.value)) || {}; } catch (e) { /* 初期値へ */ }
-  }
-  const m = {};
-  sheetRows_('users').forEach(function (u) {
-    if (u.role !== 'N2') return;
-    parseJobs_(u.job_types).forEach(function (j) {
-      const d = JOB_TO_DEPT_[j];
-      if (!d) return;
-      (m[d] = m[d] || []).push(String(u.user_id));
-    });
-  });
-  return m;
-}
-function critDeptsOf_(map, userId) {
-  return Object.keys(map).filter(function (d) { return (map[d] || []).indexOf(String(userId)) >= 0; });
-}
-function saveCritTargets_(m) {
-  const clean = {};
-  Object.keys(m || {}).forEach(function (d) {
-    const ids = Array.isArray(m[d]) ? m[d] : [];
-    clean[String(d)] = ids.map(String).filter(function (x) { return x !== ''; });
-  });
-  const obj = { key: CRIT_TARGETS_KEY_, value: JSON.stringify(clean), updated_at: nowStr_(), updated_by: '' };
-  const row = siteRow_(CRIT_TARGETS_KEY_);
-  if (row) updateRow_('site_settings', row._row, obj);
-  else appendRow_('site_settings', obj);
-}
 
 // ===== 評価期間（半期：2026下期・2027上期など） =====
 function periodRows_() { ensureSheet_('eval_periods'); return sheetRows_('eval_periods'); }
@@ -587,12 +530,16 @@ function saveStaffEval_(me, req) {
   staffTarget_(me, req.target_user_id);
   const period = currentPeriodOrThrow_();
   const raw = req.scores && typeof req.scores === 'object' ? req.scores : {};
-  const scores = {};
-  // 自分の区分の項目だけ保存する（定性＝N1・N2、定量＝N4、現場＝N3）
+  // 自分の区分（定性＝N1・N2、定量＝N4、現場＝N3）で、この対象者に付けられた項目だけ保存する
   const want = kindForRole_(me.role);
-  const kinds = itemKindMap_();
+  const itemMap = {};
+  listEvalItems_().items.forEach(function (it) { itemMap[String(it.item_id)] = it; });
+  const scores = {};
   Object.keys(raw).forEach(function (k) {
-    if ((kinds[k] || '定性') !== want) return;
+    const it = itemMap[k];
+    if (!it) return;
+    if (kindOfItem_(it) !== want) return;
+    if (!it.is_target) return;
     const v = raw[k];
     if (v === '' || v === null || v === undefined) return;
     const n = Number(v);
@@ -609,21 +556,17 @@ function seedRandomEvals_() {
   const period = currentPeriodOrThrow_();
   const prog = evalProgress_(period);
   const items = listEvalItems_().items;
-  const kindOf = function (it) { return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性'; };
-  const qual = items.filter(function (it) { return kindOf(it) === '定性'; });
-  const field = items.filter(function (it) { return kindOf(it) === '現場'; });
-  const crit = items.filter(function (it) { return kindOf(it) === '基準'; });
-  const critMap = critTargetsMap_();
   const rnd = function () { return 1 + Math.floor(Math.random() * 4); };
   let count = 0;
   prog.targets.forEach(function (t) {
-    const target = findUser_(t.target_user_id);
-    const depts = critDeptsOf_(critMap, t.target_user_id);
-    const cs = crit.filter(function (it) { return depts.indexOf(it.group) >= 0; });
-    const critSelected = cs.map(function (it) { return it.item_id; });
+    const mine = items.filter(function (it) { return it.is_target; });
+    const qual = mine.filter(function (it) { return kindOfItem_(it) === '定性'; });
+    const crit = mine.filter(function (it) { return kindOfItem_(it) === '基準'; });
+    const field = mine.filter(function (it) { return kindOfItem_(it) === '現場'; });
+    const critSelected = crit.map(function (it) { return it.item_id; });
     const plan = [
       [t.rep.concat(t.peer, t.self), qual],
-      [t.quant, cs],
+      [t.quant, crit],
       [t.store, field]
     ];
     plan.forEach(function (p) {
@@ -639,12 +582,15 @@ function seedRandomEvals_() {
   return { seeded: count, period: period };
 }
 
-// ===== 評価の確認（N1）：N2ごとの評価を、代表40％・他の幹部20％・店長・現場40％で合算 =====
+// ===== 評価の確認（N1）：N2ごとの評価を、定性・定量・現場の3区分で合算 =====
 // 各評価者の点＝その人が付けた項目の平均（1〜4）。区分ごとに平均し、区分を100点に換算して合計する（300点満点）
 function scoresOf_(raw) {
   let stored = {};
   if (txt_(raw)) { try { stored = JSON.parse(txt_(raw)) || {}; } catch (e) { stored = {}; } }
   return (stored.scores && typeof stored.scores === 'object') ? stored.scores : stored;
+}
+function kindOfItem_(it) {
+  return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
 }
 function listEvalResults_(req) {
   ensureSheet_('staff_evals');
@@ -656,18 +602,19 @@ function listEvalResults_(req) {
   users.forEach(function (u) { byId[String(u.user_id)] = u; });
   const stores = sheetRows_('stores');
   const evals = sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; });
-  const kinds = itemKindMap_();
   const items = listEvalItems_().items;
-  const kindOf = function (it) { return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性'; };
-  // 区分の有無（項目が1つもない区分は合計に入れない）
-  const has = { qual: items.some(function (it) { return kindOf(it) === '定性'; }),
-    quant: items.some(function (it) { return kindOf(it) === '基準'; }),
-    field: items.some(function (it) { return kindOf(it) === '現場'; }) };
-  const requiredKeys = ['qual', 'quant', 'field'].filter(function (k) { return has[k]; });
+  const kindMap = {};
+  items.forEach(function (it) { kindMap[String(it.item_id)] = kindOfItem_(it); });
   return users.filter(function (u) { return u.role === 'N2' && isActive_(u); }).map(function (t) {
     const tid = String(t.user_id);
     const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
+    // この従業員に付けられた項目の区分（区分ごとに、評価があるかどうかを見る）
+    const mine = items.filter(function (it) { return it.is_target; });
+    const kinds = { qual: mine.some(function (it) { return kindOfItem_(it) === '定性'; }),
+      quant: mine.some(function (it) { return kindOfItem_(it) === '基準'; }),
+      field: mine.some(function (it) { return kindOfItem_(it) === '現場'; }) };
+    const requiredKeys = ['qual', 'quant', 'field'].filter(function (k) { return kinds[k]; });
     const groups = { rep: [], peer: [], quant: [], store: [], self: [] };
     const details = [];
     evals.filter(function (e) { return String(e.target_user_id) === tid; }).forEach(function (e) {
@@ -685,7 +632,7 @@ function listEvalResults_(req) {
       const clean = {};
       Object.keys(sc).forEach(function (k) {
         const v = Number(sc[k]);
-        if (v >= 1 && v <= 4 && (kinds[k] || '定性') === want) clean[k] = v;
+        if (v >= 1 && v <= 4 && (kindMap[k] || '定性') === want) clean[k] = v;
       });
       const vals = Object.keys(clean).map(function (k) { return clean[k]; });
       if (!vals.length) return;
@@ -731,10 +678,6 @@ function evalProgress_(period) {
   const n4s = active.filter(function (u) { return u.role === 'N4'; });
   const stores = sheetRows_('stores');
   const items = listEvalItems_().items;
-  const kindOf = function (it) { return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性'; };
-  const hasField = items.some(function (it) { return kindOf(it) === '現場'; });
-  const critGroups = items.filter(function (it) { return kindOf(it) === '基準'; }).map(function (it) { return it.group; });
-  const critMap = critTargetsMap_();
   const done = {};
   sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; }).forEach(function (e) {
     if (Object.keys(scoresOf_(e.scores)).length) done[String(e.target_user_id) + '|' + String(e.evaluator_id)] = true;
@@ -748,13 +691,16 @@ function evalProgress_(period) {
     const tid = String(t.user_id);
     const managed = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
-    const depts = critDeptsOf_(critMap, tid);
-    const hasCrit = depts.some(function (d) { return critGroups.indexOf(d) >= 0; });
-    const rep = pick(n1s, tid, 'rep');
-    const peer = pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer');
+    // この対象者に付けられた項目（評価項目管理で選んだもの）の区分だけ、評価者を並べる
+    const mine = items.filter(function (it) { return it.is_target; });
+    const hasQual = mine.some(function (it) { return kindOfItem_(it) === '定性'; });
+    const hasCrit = mine.some(function (it) { return kindOfItem_(it) === '基準'; });
+    const hasField = mine.some(function (it) { return kindOfItem_(it) === '現場'; });
+    const rep = hasQual ? pick(n1s, tid, 'rep') : [];
+    const peer = hasQual ? pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer') : [];
     const quant = hasCrit ? pick(n4s, tid, 'quant') : [];
     const store = hasField ? pick(n3s.filter(function (x) { return managed.indexOf(txt_(x.store_name)) >= 0; }), tid, 'store') : [];
-    const self = pick([t], tid, 'self');
+    const self = hasQual ? pick([t], tid, 'self') : [];
     const all = rep.concat(peer, quant, store, self);
     return {
       target_user_id: tid, name: txt_(t.name), stores: managed,

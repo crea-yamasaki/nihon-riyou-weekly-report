@@ -1,7 +1,7 @@
 // ===== 評価項目（スプシからの初期データ。編集内容は「eval_items」シートに保存）=====
 
 const EVAL_SHEET = 'eval_items';
-const EVAL_HEADERS = ['item_id', 'kind', 'group', 'no', 'name', 'l1', 'l2', 'l3', 'l4', 'evidence', 'metric', 'indicator'];
+const EVAL_HEADERS = ['item_id', 'kind', 'group', 'no', 'name', 'l1', 'l2', 'l3', 'l4', 'evidence', 'metric', 'indicator', 'is_target'];
 const EVAL_NOTE_KIND = '説明';
 const DEFAULT_EVAL_NOTE = "従業員（N2）ごとに、次の3つの区分で評価します。\n・定性評価（10項目）：管理者（N1）と幹部（N2）が評価します。\n・定量評価（部門別）：記入者（N4）が、対象者の職種にあたる部門の項目を評価します。\n・現場評価：店長（N3）が、担当店舗の従業員を評価します。\n各項目は1〜4点で付け、区分ごとに平均して100点に換算します。3区分の合計（300点満点）を得点として表示します。\n自己評価は得点に入れず、面談で本人と周りの見方の違いを確認する参考にします。\n\nNo.1〜32は８部門の定量評価基準です。No.33は店長・役員共通の新設案で、試行中は得点に含めません。\n評価３が会社基準です。半年ごとに成果と取り組みを確認し、数値の定義は「数値指標・定義書」の同じ項目番号で照合します。";
 const DEFAULT_QUAL_ITEMS = [
@@ -582,8 +582,7 @@ function listEvalItems_() {
   return {
     note: noteRow && txt_(noteRow[4]) ? txt_(noteRow[4]) : DEFAULT_EVAL_NOTE,
     items: items,
-    is_default: added,
-    crit_targets: critTargetsMap_()
+    is_default: added
   };
 }
 
@@ -591,15 +590,17 @@ function listEvalItems_() {
 function saveEvalItems_(req) {
   const items = Array.isArray(req.items) ? req.items : [];
   const rows = [];
-  rows.push(['e_note', EVAL_NOTE_KIND, '', '', txt_(req.note), '', '', '', '', '', '', '']);
+  rows.push(['e_note', EVAL_NOTE_KIND, '', '', txt_(req.note), '', '', '', '', '', '', '', '']);
   items.forEach(function (it) {
     const name = txt_(it.name).trim();
     if (name === '') return;
+    // 評価対象者（幹部）のチェック：オンなら『評価対象項目』（1）、オフは0
+    const on = !(it.is_target === false || it.is_target === 'false' || it.is_target === '0');
     rows.push([
       txt_(it.item_id) || ('e_' + Utilities.getUuid()),
       txt_(it.kind).trim() || '定性', txt_(it.group).trim(), txt_(it.no).trim(), name,
       txt_(it.l1), txt_(it.l2), txt_(it.l3), txt_(it.l4), txt_(it.evidence),
-      txt_(it.metric), txt_(it.indicator)
+      txt_(it.metric), txt_(it.indicator), on ? '1' : '0'
     ]);
   });
   const sh = evalSheet_();
@@ -613,9 +614,10 @@ function evalRowToItem_(r) {
   return {
     item_id: String(r[0]), kind: txt_(r[1]), group: txt_(r[2]), no: txt_(r[3]), name: txt_(r[4]),
     l1: txt_(r[5]), l2: txt_(r[6]), l3: txt_(r[7]), l4: txt_(r[8]), evidence: txt_(r[9]),
-    metric: txt_(r[10]), indicator: txt_(r[11])
+    metric: txt_(r[10]), indicator: txt_(r[11]), is_target: txt_(r[12]) !== '0'
   };
 }
+
 
 // 定性10項目の評価1〜4の文言を、既存のeval_itemsシートに反映する（GASエディタから1回実行する）
 function applyQualTextDefaults_() {
