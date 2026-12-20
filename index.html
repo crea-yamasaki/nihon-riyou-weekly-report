@@ -122,14 +122,28 @@
   #evalInputBody tbody tr[data-head-group] td { border:0; background:none; padding:18px 0 0; font-weight:700; color:var(--red); font-size:15px; }
   #evalInputBody tr.hidden { display:none; }
   #evalInputBody select { background:var(--bg); min-width:100px; }
-  #evalPdfArea { display:none; width:194mm; font-size:9pt; color:var(--ink); }
-  #evalPdfArea table { font-size:8pt; width:100%; }
-  #evalPdfArea th, #evalPdfArea td { padding:2px 3px; border:1px solid var(--ink); }
+  #evalProgressTable { table-layout:fixed; width:100%; font-size:12px; }
+  #evalProgressTable th, #evalProgressTable td { padding:6px 2px; text-align:center; overflow-wrap:anywhere; word-break:normal; font-size:12px; line-height:1.4; }
+  #evalProgressTable th:first-child, #evalProgressTable td:first-child { text-align:left; width:19%; }
+  #evalProgressTable th:last-child, #evalProgressTable td:last-child { width:7%; }
+  #evalPdfArea { display:none; width:277mm; font-size:9pt; color:#111; }
+  #evalPdfArea h1 { font-size:15pt; margin:0 0 4px; }
+  #evalPdfArea h3 { font-size:11pt; margin:12px 0 4px; }
+  #evalPdfArea .meta { font-size:9pt; margin:0 0 6px; }
+  #evalPdfArea table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:8pt; }
+  #evalPdfArea th, #evalPdfArea td { border:0.6pt solid #333; padding:2px 3px; text-align:center; vertical-align:middle; overflow-wrap:anywhere; }
+  #evalPdfArea th { background:#eee; font-weight:600; }
+  #evalPdfArea td.lft { text-align:left; }
+  #evalPdfArea tr.sum td { font-weight:700; background:#f5f5f5; }
+  #evalPdfArea thead { display:table-header-group; }
+  #evalPdfArea tr { page-break-inside:avoid; }
+  #evalPdfArea .formula { font-size:9pt; margin:8px 0 0; padding:6px 8px; border:0.6pt solid #333; }
+  #evalPdfArea .note { font-size:7.5pt; color:#555; margin:6px 0 0; }
   @media print {
     body * { visibility:hidden; }
     #evalPdfArea, #evalPdfArea * { visibility:visible; }
     #evalPdfArea { display:block !important; position:absolute; left:0; top:0; }
-    @page { size:A4 portrait; margin:8mm; }
+    @page { size:A4 landscape; margin:8mm; }
   }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
   .msg.err { border-color:var(--red); color:var(--red); }
@@ -516,7 +530,7 @@
     <div id="evalProgressSection">
       <h3 class="section-h">評価の進捗</h3>
       <p id="evalProgressSummary" class="muted" style="font-size:14px"></p>
-      <div style="overflow-x:auto"><table><thead id="evalProgressHead"></thead><tbody id="evalProgressBody"></tbody></table></div>
+      <table id="evalProgressTable"><thead id="evalProgressHead"></thead><tbody id="evalProgressBody"></tbody></table>
     </div>
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
     <p class="muted" style="font-size:13px">評価者の区分ごとに平均し、代表（N1）40％・他の幹部（N2）20％・店長・現場（担当店舗の店長）40％で合算しています。4点満点です。</p>
@@ -543,6 +557,7 @@
     <div id="evalInputPeriod" class="muted" style="margin-bottom:12px"></div>
     <div id="evalInputMsg"></div>
     <div id="evalInputBody"></div>
+    <div class="row right" style="margin-top:22px"><button class="btn solid sm" id="evalSaveBottom">保存</button></div>
   </section>
   <section id="view-stores" class="hidden">
     <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="storesBack">ホームへ戻る</button></div>
@@ -1499,7 +1514,7 @@ function renderEvalMatrix(targets) {
   const hasOwnCol = t => cols.some(c => c.id === t.target_user_id);
   const needSelfCol = targets.some(t => !hasOwnCol(t));
   $('evalProgressHead').innerHTML = `<tr><th rowspan="2">従業員（N2）</th>${groupHead}${needSelfCol ? '<th rowspan="2">本人（参考）</th>' : ''}<th rowspan="2">進捗</th></tr>
-    <tr>${cols.map(c => `<th style="font-size:12px;white-space:nowrap">${esc(c.name)}</th>`).join('')}</tr>`;
+    <tr>${cols.map(c => `<th style="font-size:12px">${esc(c.name)}</th>`).join('')}</tr>`;
   const stCell = (ok) => ok ? '<td style="text-align:center" class="pg-done">済</td>' : '<td style="text-align:center" class="pg-todo">未</td>';
   $('evalProgressBody').innerHTML = targets.map(t => {
     const all = [...t.rep, ...t.peer, ...t.store];
@@ -1528,45 +1543,37 @@ async function printEvalReport(tid) {
   det.forEach(d => Object.keys(d.scores || {}).forEach(k => ids.add(k)));
   const items = [...ids].map(id => byId[id] || { item_id: id, kind: '', no: '', name: id, group: '' })
     .sort((a, b) => (a.kind === '基準') - (b.kind === '基準') || String(a.group).localeCompare(String(b.group)) || (Number(a.no) || 0) - (Number(b.no) || 0));
-  const groupHead = ['rep', 'peer', 'store', 'self'].map(g => {
+  const GROUPS = ['rep', 'peer', 'store', 'self'];
+  const groupHead = GROUPS.map(g => {
     const n = det.filter(d => d.group === g).length;
     return n ? `<th colspan="${n}">${EVAL_GROUP_LABEL[g]}</th>` : '';
   }).join('');
   const evalHead = det.map(d => `<th>${esc(d.name)}</th>`).join('');
+  const colgroup = `<colgroup><col style="width:12mm"><col style="width:26mm"><col style="width:10mm"><col style="width:58mm">${det.map(() => '<col>').join('')}</colgroup>`;
   const itemRows = items.map(it => `<tr>
-    <td>${it.kind === '基準' ? '定量' : '定性'}</td><td>${esc(it.group)}</td><td>${esc(it.no)}</td><td style="text-align:left">${esc(it.name)}</td>
+    <td>${it.kind === '基準' ? '定量' : '定性'}</td><td class="lft">${esc(it.group)}</td><td>${esc(it.no)}</td><td class="lft">${esc(it.name)}</td>
     ${det.map(d => `<td>${d.scores && d.scores[it.item_id] ? d.scores[it.item_id] : '—'}</td>`).join('')}
   </tr>`).join('');
-  const avgRow = `<tr><td colspan="4"><b>評価者の平均点</b></td>${det.map(d => `<td><b>${d.avg.toFixed(2)}</b></td>`).join('')}</tr>`;
-  const gRows = ['rep', 'peer', 'store', 'self'].map(g => {
+  const avgRow = `<tr class="sum"><td colspan="4" class="lft">評価者の平均点</td>${det.map(d => `<td>${d.avg.toFixed(2)}</td>`).join('')}</tr>`;
+  const gRows = GROUPS.map(g => {
     const x = r[g];
     const w = EVAL_WEIGHT_PCT[g];
-    return `<tr><td>${EVAL_GROUP_LABEL[g]}</td><td>${x.count}名</td><td>${x.avg === null ? '未評価' : x.avg.toFixed(2)}</td><td>${w === undefined ? '対象外（参考）' : w + '%'}</td><td>${x.avg === null || w === undefined ? '—' : (x.avg * w / 100).toFixed(3)}</td></tr>`;
+    return `<tr><td class="lft">${EVAL_GROUP_LABEL[g]}</td><td>${x.count}名</td><td>${x.avg === null ? '未評価' : x.avg.toFixed(2)}</td><td>${w === undefined ? '対象外（参考）' : w + '%'}</td><td>${x.avg === null || w === undefined ? '—' : (x.avg * w / 100).toFixed(3)}</td></tr>`;
   }).join('');
   const today = new Date().toLocaleDateString('ja-JP');
   $('evalPdfArea').innerHTML = `
-    <h1 style="font-size:20px;margin:0 0 6px">評価レポート：${esc(r.name)}（${esc(r.user_id)}）</h1>
-    <p style="margin:0 0 4px;font-size:13px">評価期間：${esc(evalCheckPeriodName())}　担当店舗：${esc(r.stores.join('、')) || '―'}　出力日：${today}</p>
-    <h3 style="font-size:15px;margin:16px 0 6px">1. 項目別の評価（誰が何点つけたか）</h3>
-    <table><thead>
+    <h1>評価レポート：${esc(r.name)}（${esc(r.user_id)}）</h1>
+    <p class="meta">評価期間：${esc(evalCheckPeriodName())}　／　担当店舗：${esc(r.stores.join('、')) || '―'}　／　出力日：${today}</p>
+    <h3>1. 項目別の評価（誰が何点つけたか）</h3>
+    <table>${colgroup}<thead>
       <tr><th rowspan="2">区分</th><th rowspan="2">部門</th><th rowspan="2">No.</th><th rowspan="2">評価項目</th>${groupHead}</tr>
       <tr>${evalHead}</tr>
     </thead><tbody>${itemRows}${avgRow}</tbody></table>
-    <h3 style="font-size:15px;margin:16px 0 6px">2. 計算根拠</h3>
+    <h3>2. 計算根拠</h3>
     <table><thead><tr><th>区分</th><th>評価者数</th><th>区分の平均点</th><th>重み</th><th>寄与（平均×重み）</th></tr></thead>
       <tbody>${gRows}</tbody></table>
-    <p style="font-size:14px;margin:10px 0 0"><b>計算式：</b>${evalFormula(r)}　／　<b>100点換算：</b>${r.total100 === null ? '―' : r.total100.toFixed(1)}点${r.partial ? '（未評価の区分を除いて計算）' : ''}</p>
-    <p style="font-size:12px;color:var(--sub);margin:8px 0 0">各評価者の点は、その人が付けた項目の点です。区分の平均は評価者ごとの平均点を区分ごとに平均したものです。</p>`;
-  // A4縦1枚に収まるよう縮小（印刷可能領域：約194mm × 281mm ≒ 733px × 1062px）
-  const area = $('evalPdfArea');
-  area.style.zoom = '';
-  area.style.display = 'block';
-  area.style.visibility = 'hidden';
-  area.style.position = 'absolute';
-  const h = area.scrollHeight, w = area.scrollWidth;
-  area.style.display = ''; area.style.visibility = ''; area.style.position = '';
-  const scale = Math.min(1, 1040 / h, 730 / w);
-  if (scale < 1) area.style.zoom = String(scale);
+    <p class="formula"><b>計算式：</b>${evalFormula(r)}　／　<b>100点換算：</b>${r.total100 === null ? '―' : r.total100.toFixed(1)}点${r.partial ? '（未評価の区分を除いて計算）' : ''}</p>
+    <p class="note">各評価者の点は、その人が付けた項目の点です。区分の平均は評価者ごとの平均点を区分ごとに平均したものです。本人（参考）は総合点に含めていません。</p>`;
   window.print();
 }
 function evalCheckPeriodName() {
@@ -1712,6 +1719,7 @@ $('homeEvalGuide').addEventListener('click', () => {
 $('evalGuideBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalCheckBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalSave').addEventListener('click', saveEval);
+$('evalSaveBottom').addEventListener('click', saveEval);
 $('evalTarget').addEventListener('change', async () => {
   const next = $('evalTarget').value;
   if (unsaved && !confirm('保存していない変更があります。評価対象者を変えてもよろしいですか？')) { $('evalTarget').value = evalTargetId; return; }
