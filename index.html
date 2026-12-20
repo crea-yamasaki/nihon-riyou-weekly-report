@@ -322,10 +322,10 @@
       <div class="title"><h2>週報</h2><span class="en">My Report</span></div>
       <div class="row">
         <div>
-          <label class="lb" for="n2Week">週（月曜日）</label>
+          <label class="lb" for="n2Week">書く週（月曜日）</label>
           <input type="date" id="n2Week">
         </div>
-        <button class="btn sm" id="n2This">今週</button>
+        <button class="btn sm" id="n2This">来週</button>
       </div>
       <div class="status-line" id="n2Status"></div>
       <div id="n2Msg"></div>
@@ -666,6 +666,7 @@ function errorText(code) {
     invalid_role: '権限が不正です',
     name_required: '氏名を入力してください',
     password_too_short: 'パスワードは4文字以上にしてください',
+    out_of_report_period: '週報の作成・提出は、書く週の前の金・土・日に行えます',
     cannot_disable_self: '自分自身は無効化できません',
     cannot_change_own_role: '自分の権限は変更できません',
     already_evaluated: '評価済みの週報は変更できません',
@@ -824,7 +825,17 @@ function mondayOf(input) {
 function setDefaultWeeks() {
   const w = mondayOf(new Date());
   $('weekPick').value = w;
-  $('n2Week').value = w;
+  // 週報は翌週（月〜日）の予定を書く。初期値は翌週の月曜
+  $('n2Week').value = addDays(w, 7);
+}
+// 作成・提出できる期間：書く週の前の金・土・日
+function reportWindow(week) {
+  return { from: addDays(week, -3), to: addDays(week, -1) };
+}
+function reportOpenFor(week) {
+  const today = ymd(new Date());
+  const w = reportWindow(week);
+  return today >= w.from && today <= w.to;
 }
 
 // ===== 来週7日分の予定 =====
@@ -839,14 +850,18 @@ function dayLabel(dateStr) {
 }
 // 保存形式: 7要素のJSON配列（月〜日）。旧形式の単一テキストは月曜に入れる
 // 日別の業務内容：月〜金の5日分。保存形式は {am, pm, night} の配列（JSON）
-const DAILY_DAYS = 5;
+const DAILY_DAYS = 7;
 function dailyValues(raw) {
   const empty = Array.from({ length: DAILY_DAYS }, () => ({ am: '', pm: '', night: '' }));
   if (!raw) return empty;
   try {
     const arr = JSON.parse(raw);
-    if (Array.isArray(arr) && arr.length === DAILY_DAYS) {
-      return arr.map(d => ({ am: String((d && d.am) ?? ''), pm: String((d && d.pm) ?? ''), night: String((d && d.night) ?? '') }));
+    if (Array.isArray(arr)) {
+      // 以前の5日分（月〜金）の週報は、足りない分を空欄にして7日分にそろえる
+      return empty.map((e, i) => {
+        const d = arr[i];
+        return d ? { am: String(d.am ?? ''), pm: String(d.pm ?? ''), night: String(d.night ?? '') } : e;
+      });
     }
   } catch (e) {}
   return empty;
@@ -891,7 +906,9 @@ async function loadMyReport() {
 
 function fillForm(r, week) {
   N2_TEXT_FIELDS.forEach(k => { $('f_' + k).value = r ? (r[k] ?? '') : ''; });
-  const locked = !!(r && r.status === '評価済');
+  const evaluated = !!(r && r.status === '評価済');
+  const open = reportOpenFor(week);
+  const locked = evaluated || !open;
   renderDaily(week, dailyValues(r ? r.daily : ''), locked);
   $('n2Name').textContent = me ? me.name : '';
   $('n2Period').textContent = periodText(week);
@@ -904,7 +921,8 @@ function fillForm(r, week) {
     ${tag(status)}
     ${r && r.submitted_at ? `<span class="muted">提出日時：${esc(r.submitted_at)}</span>` : ''}
     ${r && r.updated_at ? `<span class="muted">最終更新：${esc(r.updated_at)}</span>` : ''}
-    ${locked ? '<span class="muted">評価済みのため編集できません</span>' : ''}`;
+    ${evaluated ? '<span class="muted">評価済みのため編集できません</span>' : ''}
+    ${!evaluated && !open ? `<span class="muted">作成・提出できるのは ${esc(reportWindow(week).from)}（金）〜 ${esc(reportWindow(week).to)}（日）です</span>` : ''}`;
   $('n2Submit').textContent = status === '提出済' ? '内容を更新する' : '提出する';
   $('n2Week').dataset.loaded = week || '';
 }
@@ -1751,7 +1769,7 @@ $('evalTarget').addEventListener('change', async () => {
 });
 // 「評価」：リンク未設定（今後接続）
 
-$('n2This').addEventListener('click', () => { $('n2Week').value = mondayOf(new Date()); loadMyReport(); });
+$('n2This').addEventListener('click', () => { $('n2Week').value = addDays(mondayOf(new Date()), 7); loadMyReport(); });
 $('n2Week').addEventListener('change', loadMyReport);
 $('n2Draft').addEventListener('click', () => saveMyReport(false));
 $('n2Submit').addEventListener('click', () => saveMyReport(true));

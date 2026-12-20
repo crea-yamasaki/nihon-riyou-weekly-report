@@ -140,9 +140,20 @@ function listMyReports_(me) {
     .sort(function (a, b) { return b.week_start.localeCompare(a.week_start); });
 }
 
+// 週報の作成・提出は、書く週（月曜）の前の金・土・日（日本時間）の間だけ
+function shiftDate_(str, n) {
+  const ms = Date.parse(str + 'T00:00:00+09:00') + n * 86400000;
+  return Utilities.formatDate(new Date(ms), TZ, 'yyyy-MM-dd');
+}
+function reportWindowOpen_(week) {
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  return today >= shiftDate_(week, -3) && today <= shiftDate_(week, -1);
+}
+
 function saveMyReport_(me, req) {
   const week = normWeek_(req.week_start);
   assertMonday_(week);
+  if (!reportWindowOpen_(week)) throw new Error('out_of_report_period');
   const existing = findMyReport_(me, week);
   if (existing && existing.status === '評価済') throw new Error('already_evaluated');
   const now = new Date();
