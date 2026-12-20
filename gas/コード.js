@@ -205,7 +205,7 @@ function createUser_(req) {
   return publicUser_(findUser_(req.user_id));
 }
 
-// 一覧：各従業員（N2）の定量の担当部門を付けて返す
+// 一覧：各従業員の定量の担当部門を付けて返す
 function listUsers_() {
   return sheetRows_('users').map(publicUser_);
 }
@@ -390,13 +390,13 @@ function ensureSheet_(name) {
   }
   return sh;
 }
-// 評価対象者：N1は有効なN2全員、N3は自分の店舗の店舗管理者（N2）だけ
+// 評価対象者：N1は有効なN2全員、N3は自分の店舗の店舗管理者だけ
 function evalTargetsFor_(me) {
   const n2 = sheetRows_('users').filter(function (u) { return u.role === 'N2' && isActive_(u); });
   if (me.role === 'N1') return n2;
-  // 記入者（N4）：定量評価を記入する対象は全従業員（評価を記入の権限がある人だけ）
+  // 記入者：定量評価を記入する対象は全従業員（評価を記入の権限がある人だけ）
   if (me.role === 'N4') return parseMenus_(me.menus, me.role).indexOf('eval_input') >= 0 ? n2 : [];
-  // 従業員（N2）：自己評価は全員できる。他の幹部（N2）の評価は、評価を記入の権限がある人だけ
+  // 従業員：自己評価は全員できる。他の幹部の評価は、評価を記入の権限がある人だけ
   if (me.role === 'N2') {
     const canPeer = parseMenus_(me.menus, me.role).indexOf('eval_input') >= 0;
     return canPeer ? n2 : n2.filter(function (u) { return String(u.user_id) === String(me.user_id); });
@@ -409,7 +409,7 @@ function evalTargetsFor_(me) {
   const adminId = txt_(st.admin_name);
   return n2.filter(function (u) { return String(u.user_id) === adminId; });
 }
-// 評価の区分：定性＝管理者N1・幹部N2、定量＝記入者N4、現場＝店長N3
+// 評価の区分：定性＝管理者・幹部、定量＝記入者、現場＝店長
 function kindsForRole_(role) {
   if (role === 'N4') return ['基準'];
   if (role === 'N3') return ['現場'];
@@ -583,7 +583,7 @@ function seedRandomEvals_() {
   return { seeded: count, period: period };
 }
 
-// ===== 評価の確認（N1）：N2ごとの評価を、定性・定量・現場の3区分で合算 =====
+// ===== 評価の確認：N2ごとの評価を、定性・定量・現場の3区分で合算 =====
 // 各評価者の点＝その人が付けた項目の平均（1〜4）。区分ごとに平均し、区分を100点に換算して合計する（300点満点）
 function scoresOf_(raw) {
   let stored = {};
@@ -709,7 +709,7 @@ function evalProgress_(period) {
     const hasField = mine.some(function (it) { return kindOfItem_(it) === '現場'; });
     const rep = hasQual ? pick(n1s, tid, 'rep') : [];
     const peer = hasQual ? pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer') : [];
-    // 目標評価の記入者：記入者（N4）
+    // 目標評価の記入者：記入者
     const quant = hasCrit ? pick(n4s, tid, 'quant') : [];
     const store = hasField ? pick(n3s.filter(function (x) { return managed.indexOf(txt_(x.store_name)) >= 0; }), tid, 'store') : [];
     const self = hasQual ? pick([t], tid, 'self') : [];

@@ -3,7 +3,7 @@
 const EVAL_SHEET = 'eval_items';
 const EVAL_HEADERS = ['item_id', 'kind', 'group', 'no', 'name', 'l1', 'l2', 'l3', 'l4', 'evidence', 'metric', 'indicator', 'targets'];
 const EVAL_NOTE_KIND = '説明';
-const DEFAULT_EVAL_NOTE = "従業員（N2）ごとに、次の3つの区分で評価します。\n・定性評価（10項目）：管理者（N1）と幹部（N2）が評価します。\n・目標評価（評価基準）：記入者（N4）が、評価対象に選ばれた項目を評価します。\n・現場評価：店長（N3）が、担当店舗の従業員を評価します。\n各項目は1〜4点で付け、区分ごとに平均して100点に換算します。3区分の合計（300点満点）を得点として表示します。\n自己評価は得点に入れず、面談で本人と周りの見方の違いを確認する参考にします。\n\n目標評価の項目は、評価項目管理の「目標評価」で確認できます。No.33は店長・役員共通の新設案で、試行中は得点に含めません。\n評価３が会社基準です。半年ごとに成果と取り組みを確認し、数値の定義は「数値指標・定義書」の同じ項目番号で照合します。";
+const DEFAULT_EVAL_NOTE = "従業員ごとに、次の3つの区分で評価します。\n・定性評価（10項目）：管理者と幹部が評価します。\n・目標評価（評価基準）：記入者が、評価対象に選ばれた項目を評価します。\n・現場評価：店長が、担当店舗の従業員を評価します。\n各項目は1〜4点で付け、区分ごとに平均して100点に換算します。3区分の合計（300点満点）を得点として表示します。\n自己評価は得点に入れず、面談で本人と周りの見方の違いを確認する参考にします。\n\n目標評価の項目は、評価項目管理の「目標評価」で確認できます。No.33は店長・役員共通の新設案で、試行中は得点に含めません。\n評価３が会社基準です。半年ごとに成果と取り組みを確認し、数値の定義は「数値指標・定義書」の同じ項目番号で照合します。";
 const DEFAULT_QUAL_ITEMS = [
   {
     "kind": "定性",
@@ -531,7 +531,7 @@ function listEvalItems_() {
     items = items.concat(DEFAULT_CRIT_ITEMS.map(function (it, i) { return Object.assign({ item_id: 'dc_' + (i + 1) }, it); }));
     added = true;
   }
-  // 評価対象の幹部（N2）：空欄は全員、none は対象なし、IDのカンマ区切りは個別指定
+  // 評価対象の幹部：空欄は全員、none は対象なし、IDのカンマ区切りは個別指定
   const n2 = sheetRows_('users').filter(function (u) { return u.role === 'N2' && isActive_(u); })
     .map(function (u) { return { user_id: String(u.user_id), name: txt_(u.name) }; });
   const n2Ids = n2.map(function (x) { return x.user_id; });
@@ -552,7 +552,7 @@ function saveEvalItems_(req) {
   items.forEach(function (it) {
     const name = txt_(it.name).trim();
     if (name === '') return;
-    // 評価対象の幹部（N2）のIDをカンマ区切り。1人もいなければ「none」
+    // 評価対象の幹部のIDをカンマ区切り。1人もいなければ「none」
     const tg = Array.isArray(it.targets) ? it.targets.map(String).filter(function (x) { return x !== ''; }) : [];
     rows.push([
       txt_(it.item_id) || ('e_' + Utilities.getUuid()),
