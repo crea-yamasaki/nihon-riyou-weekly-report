@@ -1,7 +1,7 @@
 // ===== 評価項目（スプシからの初期データ。編集内容は「eval_items」シートに保存）=====
 
 const EVAL_SHEET = 'eval_items';
-const EVAL_HEADERS = ['item_id', 'kind', 'group', 'no', 'name', 'l1', 'l2', 'l3', 'l4', 'evidence', 'metric', 'indicator', 'is_target'];
+const EVAL_HEADERS = ['item_id', 'kind', 'group', 'no', 'name', 'l1', 'l2', 'l3', 'l4', 'evidence', 'metric', 'indicator', 'targets'];
 const EVAL_NOTE_KIND = '説明';
 const DEFAULT_EVAL_NOTE = "従業員（N2）ごとに、次の3つの区分で評価します。\n・定性評価（10項目）：管理者（N1）と幹部（N2）が評価します。\n・定量評価（部門別）：記入者（N4）が、対象者の職種にあたる部門の項目を評価します。\n・現場評価：店長（N3）が、担当店舗の従業員を評価します。\n各項目は1〜4点で付け、区分ごとに平均して100点に換算します。3区分の合計（300点満点）を得点として表示します。\n自己評価は得点に入れず、面談で本人と周りの見方の違いを確認する参考にします。\n\nNo.1〜32は８部門の定量評価基準です。No.33は店長・役員共通の新設案で、試行中は得点に含めません。\n評価３が会社基準です。半年ごとに成果と取り組みを確認し、数値の定義は「数値指標・定義書」の同じ項目番号で照合します。";
 const DEFAULT_QUAL_ITEMS = [
@@ -565,6 +565,14 @@ function evalSheet_() {
 }
 
 // 評価項目を取得。保存データに無い種類（定性・基準）は初期データで補う
+// 項目の評価対象の幹部IDの配列（保存値は文字列、空欄は全員、none は0人）
+function targetIdsOf_(it, n2Ids) {
+  if (Array.isArray(it.targets)) return it.targets.map(String);
+  const raw = txt_(it.targets).trim();
+  if (raw === 'none') return [];
+  if (raw === '') return n2Ids.slice();
+  return raw.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; });
+}
 function listEvalItems_() {
   const values = evalSheet_().getDataRange().getValues();
   const rows = values.slice(1).filter(function (r) { return String(r[0]) !== ''; });
@@ -579,9 +587,15 @@ function listEvalItems_() {
     items = items.concat(DEFAULT_CRIT_ITEMS.map(function (it, i) { return Object.assign({ item_id: 'dc_' + (i + 1) }, it); }));
     added = true;
   }
+  // 評価対象の幹部（N2）：空欄は全員、none は対象なし、IDのカンマ区切りは個別指定
+  const n2 = sheetRows_('users').filter(function (u) { return u.role === 'N2' && isActive_(u); })
+    .map(function (u) { return { user_id: String(u.user_id), name: txt_(u.name) }; });
+  const n2Ids = n2.map(function (x) { return x.user_id; });
+  items.forEach(function (it) { it.targets = targetIdsOf_(it, n2Ids); });
   return {
     note: noteRow && txt_(noteRow[4]) ? txt_(noteRow[4]) : DEFAULT_EVAL_NOTE,
     items: items,
+    staff_n2: n2,
     is_default: added
   };
 }
@@ -594,13 +608,13 @@ function saveEvalItems_(req) {
   items.forEach(function (it) {
     const name = txt_(it.name).trim();
     if (name === '') return;
-    // 評価対象者（幹部）のチェック：オンなら『評価対象項目』（1）、オフは0
-    const on = !(it.is_target === false || it.is_target === 'false' || it.is_target === '0');
+    // 評価対象の幹部（N2）のIDをカンマ区切り。1人もいなければ「none」
+    const tg = Array.isArray(it.targets) ? it.targets.map(String).filter(function (x) { return x !== ''; }) : [];
     rows.push([
       txt_(it.item_id) || ('e_' + Utilities.getUuid()),
       txt_(it.kind).trim() || '定性', txt_(it.group).trim(), txt_(it.no).trim(), name,
       txt_(it.l1), txt_(it.l2), txt_(it.l3), txt_(it.l4), txt_(it.evidence),
-      txt_(it.metric), txt_(it.indicator), on ? '1' : '0'
+      txt_(it.metric), txt_(it.indicator), tg.length ? tg.join(',') : 'none'
     ]);
   });
   const sh = evalSheet_();
@@ -614,7 +628,7 @@ function evalRowToItem_(r) {
   return {
     item_id: String(r[0]), kind: txt_(r[1]), group: txt_(r[2]), no: txt_(r[3]), name: txt_(r[4]),
     l1: txt_(r[5]), l2: txt_(r[6]), l3: txt_(r[7]), l4: txt_(r[8]), evidence: txt_(r[9]),
-    metric: txt_(r[10]), indicator: txt_(r[11]), is_target: txt_(r[12]) !== '0'
+    metric: txt_(r[10]), indicator: txt_(r[11]), targets: txt_(r[12])
   };
 }
 
