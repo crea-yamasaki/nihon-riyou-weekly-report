@@ -315,7 +315,7 @@
     <div class="usage">
       <h2 class="usage-h">週報の使用方法</h2>
       <ol>
-        <li><strong>従業員</strong>：今週の実績、来週の予定（7日間）、前週に立てた目標の結果検証を更新し、提出してください。</li>
+        <li><strong>幹部</strong>：今週の実績、来週の予定（7日間）、前週に立てた目標の結果検証を更新し、提出してください。</li>
         <li><strong>管理者</strong>：提出された週報を確認し、回答と次回までの約束を保存してください。</li>
       </ol>
     </div>
@@ -1203,7 +1203,7 @@ async function loadReports() {
   try {
     reportRows = await api('listWeeklyReports', { week_start: mondayOf($('weekPick').value) }, '週報を読み込んでいます');
     if (!reportRows.length) {
-      body.innerHTML = '<tr><td colspan="6" class="muted">従業員が登録されていません</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="muted">幹部が登録されていません</td></tr>';
       $('monthlyBanner').innerHTML = '';
       return;
     }
@@ -1758,17 +1758,19 @@ async function showEvalCheck() {
 const EVAL_GROUP_LABEL = { rep: '管理者', peer: '幹部', quant: '記入者', store: '店長', self: '本人（参考）' };
 // 進捗を表で表示：行＝従業員、列＝評価者、マス＝済／未
 function renderEvalMatrix(targets) {
-  // 従業員（N2）ごとに、進捗と「まだの人」を区分別に並べる（横に長い表にしない）
-  const order = ['rep', 'peer', 'quant', 'store', 'self'];
-  const short = { rep: '管理者', peer: '幹部', quant: '記入者', store: '店長', self: '本人' };
-  $('evalProgressHead').innerHTML = '<tr><th style="width:22%">幹部</th><th style="width:12%">進捗</th><th>まだの人（区分別）</th></tr>';
+  // 幹部ごとに、定性・目標・現場の区分で、評価者ごとの済／未を並べる
+  const mark = x => x.done ? '<span class="pg-done" style="font-weight:700">済</span>' : '<span class="pg-todo" style="font-weight:700">未</span>';
+  const cell = list => list.length
+    ? list.map(x => `<div style="white-space:nowrap;margin:2px 0">${esc(x.name)}（${x.label}）　${mark(x)}</div>`).join('')
+    : '<span class="muted">—</span>';
+  $('evalProgressHead').innerHTML = '<tr><th style="width:16%">幹部</th><th style="width:9%">進捗</th><th>定性（管理者・幹部・本人）</th><th>目標（記入者）</th><th>現場（店長）</th></tr>';
   $('evalProgressBody').innerHTML = targets.map(t => {
-    const lines = order.map(g => {
-      const list = (t[g] || []).filter(x => !x.done).map(x => esc(x.name));
-      return list.length ? `<div style="margin:3px 0"><span class="pg-todo" style="font-weight:700">${short[g]}</span>：${list.join('、')}</div>` : '';
-    }).join('');
-    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td><td style="text-align:center"><b>${t.done}/${t.total}</b></td><td style="text-align:left">${lines || '<span class="pg-done">すべて済</span>'}</td></tr>`;
-  }).join('') || '<tr><td colspan="3" class="muted">幹部が登録されていません</td></tr>';
+    const label = { rep: '管理者', peer: '幹部', quant: '記入者', store: '店長', self: '本人・参考' };
+    const qual = ['rep', 'peer', 'self'].flatMap(g => (t[g] || []).map(x => Object.assign({}, x, { label: label[g] })));
+    const quant = (t.quant || []).map(x => Object.assign({}, x, { label: label.quant }));
+    const store = (t.store || []).map(x => Object.assign({}, x, { label: label.store }));
+    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td><td style="text-align:center"><b>${t.done}/${t.total}</b></td><td>${cell(qual)}</td><td>${cell(quant)}</td><td>${cell(store)}</td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="muted">幹部が登録されていません</td></tr>';
 }
 // 該当者の評価レポート（印刷画面で「PDFとして保存」を選ぶとPDFになります）
 let lastEvalRows = [];
