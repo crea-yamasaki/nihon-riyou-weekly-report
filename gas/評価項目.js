@@ -631,3 +631,8 @@ function applyQualTextDefaults_() {
   }
   return { updated: updated };
 }
+
+// GASエディタの実行メニューに出すための公開版（末尾に「_」の付く関数は一覧に出ないため）
+function runApplyQualTextDefaults() {
+  return applyQualTextDefaults_();
+}
