@@ -241,6 +241,7 @@
   .flow-result { background:var(--tint); }
   .flow-total { background:var(--blue); color:var(--panel); font-weight:500; }
   .flow-arrow { color:var(--sub); font-size:16px; text-align:center; align-self:center; }
+  .home-menu .btn.menu-off, .home-menu .btn.menu-off:hover { opacity:.35; cursor:default; background:transparent; }
   .home-menu .btn, .home-menu .btn.solid { width:100%; padding:12px 16px; font-size:15px; text-align:left; background:transparent; color:var(--ink); border:none; }
 
   /* ログイン */
@@ -442,7 +443,7 @@
         </div>
         <div id="accountsMsg"></div>
         <table>
-          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>メニュー</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>表示メニュー</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
         </table>
       </div>
@@ -928,6 +929,13 @@ $('view-goals').addEventListener('click', e => {
   if (rm) { rm.closest('.ed-row').remove(); unsaved = true; }
 });
 
+// 左メニューのボタン：チェックがあれば押せる。なければ薄く表示して押せない
+function setMenuBtn(id, on) {
+  const b = $(id);
+  b.classList.remove('hidden');
+  b.classList.toggle('menu-off', !on);
+  b.disabled = !on;
+}
 function showHome() {
   setCrumbs(['ホーム']);
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
@@ -935,13 +943,13 @@ function showHome() {
   const menus = me.menus || defaultMenus(me.role);
   // 週報ボタン：管理者は「週報の確認」、それ以外は「週報の記入」のチェックだけで表示する
   const weeklyOn = me.role === 'N1' ? menus.includes('weekly') : menus.includes('weekly_input');
-  $('homeWeekly').classList.toggle('hidden', !weeklyOn);
-  $('homeEval').classList.toggle('hidden', !menus.includes('eval'));
-  $('homeEvalGuide').classList.toggle('hidden', !menus.includes('eval_guide'));
-  $('homeAccounts').classList.toggle('hidden', !menus.includes('accounts'));
-  $('homeItems').classList.toggle('hidden', !menus.includes('items'));
-  $('homeStores').classList.toggle('hidden', !menus.includes('stores'));
-  $('homeGoals').classList.toggle('hidden', !menus.includes('goals'));
+  setMenuBtn('homeWeekly', weeklyOn);
+  setMenuBtn('homeEval', menus.includes('eval'));
+  setMenuBtn('homeEvalGuide', menus.includes('eval_guide'));
+  setMenuBtn('homeAccounts', menus.includes('accounts'));
+  setMenuBtn('homeItems', menus.includes('items'));
+  setMenuBtn('homeStores', menus.includes('stores'));
+  setMenuBtn('homeGoals', menus.includes('goals'));
   loadTopGoals();
   $('view-items').classList.add('hidden');
   $('view-stores').classList.add('hidden');
@@ -949,7 +957,7 @@ function showHome() {
   $('view-eval-input').classList.add('hidden');
   $('view-eval-check').classList.add('hidden');
   $('view-eval-guide').classList.add('hidden');
-  $('homeEvalInput').classList.toggle('hidden', !(menus.includes('eval_input') || me.role === 'N2'));
+  setMenuBtn('homeEvalInput', menus.includes('eval_input') || me.role === 'N2');
   // ボタンが1つも見えない見出しは、見出しごと隠す
   ['grpWeekly', 'grpEval', 'grpManage'].forEach(id => {
     const g = $(id);
