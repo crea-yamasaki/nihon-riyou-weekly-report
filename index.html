@@ -281,6 +281,7 @@
         <div class="home-group" id="grpEval">
           <h3 class="home-h">評価</h3>
           <div class="home-btns">
+            <button class="btn" id="homeEvalGuide">評価の説明</button>
             <button class="btn" id="homeEval">評価の確認</button>
             <button class="btn hidden" id="homeEvalInput">評価を記入</button>
           </div>
@@ -289,7 +290,6 @@
           <h3 class="home-h">管理</h3>
           <div class="home-btns">
             <button class="btn hidden" id="homeAccounts">アカウント管理</button>
-            <button class="btn" id="homeEvalGuide">評価の説明</button>
             <button class="btn hidden" id="homeItems">評価項目管理</button>
             <button class="btn hidden" id="homeStores">店舗登録</button>
           </div>
@@ -582,10 +582,13 @@ const MENU_ITEMS = [
   { key: 'weekly_input', label: '週報の記入' },
   { key: 'eval', label: '評価の確認' },
   { key: 'eval_input', label: '評価を記入' },
+  { key: 'eval_guide', label: '評価の説明' },
   { key: 'accounts', label: 'アカウント管理' },
   { key: 'items', label: '評価項目管理' },
   { key: 'stores', label: '店舗登録' }
 ];
+// 自分自身で変更できるメニュー（ほかは他の管理者が変更する）
+const SELF_MENU_KEYS = ['weekly_input', 'eval_guide'];
 // メニューの初期値（まだ設定がないアカウント用）：管理者は全部、それ以外は週報のみ
 function defaultMenus(role) {
   return role === 'N1' ? MENU_ITEMS.map(m => m.key) : ['weekly_input'];
@@ -714,6 +717,7 @@ function showHome() {
   const weeklyOn = me.role === 'N1' ? menus.includes('weekly') : menus.includes('weekly_input');
   $('homeWeekly').classList.toggle('hidden', !weeklyOn);
   $('homeEval').classList.toggle('hidden', !menus.includes('eval'));
+  $('homeEvalGuide').classList.toggle('hidden', !menus.includes('eval_guide'));
   $('homeAccounts').classList.toggle('hidden', !menus.includes('accounts'));
   $('homeItems').classList.toggle('hidden', !menus.includes('items'));
   $('homeStores').classList.toggle('hidden', !menus.includes('stores'));
@@ -1047,7 +1051,7 @@ async function loadUsers() {
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}${u.role === 'N3' ? `<br><select data-store-assign="${i}" style="width:200px;margin-top:6px">${storeOptions(u.store_name)}</select>` : ''}</td>
         <td>${u.role === 'N1' ? '<span class="muted">―</span>' : `<div class="job-cell">${JOB_TYPES.map(j => `<label><input type="checkbox" data-job="${i}" value="${esc(j)}" ${(u.job_types || []).includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}</div>`}</td>
-        <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id && m.key !== 'weekly_input' ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
+        <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id && !SELF_MENU_KEYS.includes(m.key) ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
           <button class="btn sm" data-reset="${i}">PW再設定</button>

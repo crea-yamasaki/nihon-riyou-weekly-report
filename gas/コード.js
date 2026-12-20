@@ -222,9 +222,9 @@ function updateUser_(req, me) {
   if (req.menus !== undefined) {
     const reqMenus = Array.isArray(req.menus) ? req.menus.filter(k => MENU_KEYS_.indexOf(k) >= 0) : [];
     if (self) {
-      // 自分自身は「週報の記入」のチェックだけ変更できる（ほかのメニューは現状を維持）
-      const next = parseMenus_(u.menus, u.role).filter(k => k !== 'weekly_input');
-      if (reqMenus.indexOf('weekly_input') >= 0) next.push('weekly_input');
+      // 自分自身は「週報の記入」「評価の説明」のチェックだけ変更できる（ほかのメニューは現状を維持）
+      const next = parseMenus_(u.menus, u.role).filter(k => SELF_MENU_KEYS_.indexOf(k) < 0);
+      SELF_MENU_KEYS_.forEach(k => { if (reqMenus.indexOf(k) >= 0) next.push(k); });
       changes.menus = menusToCell_(next);
     } else {
       changes.menus = menusToCell_(reqMenus);
@@ -697,7 +697,9 @@ function publicUser_(u) {
 }
 
 // 表示メニュー（週報・評価・アカウント管理・評価項目管理・店舗登録）
-const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'eval_input', 'accounts', 'items', 'stores'];
+const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'eval_input', 'eval_guide', 'accounts', 'items', 'stores'];
+// 自分自身で変更できるメニュー（ほかは現状を維持）
+const SELF_MENU_KEYS_ = ['weekly_input', 'eval_guide'];
 function defaultMenus_(role) {
   return role === 'N1' ? MENU_KEYS_.slice() : ['weekly_input'];
 }
