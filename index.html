@@ -166,7 +166,8 @@
   .plan-when { display:inline-block; font-weight:700; font-size:16px; color:var(--ink); margin-bottom:4px; }
   .plan-what { font-size:15px; line-height:1.7; color:var(--ink); }
   .plan-what small { display:block; color:var(--sub); font-size:13px; margin-top:4px; }
-  .budget-row { display:grid; grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr); align-items:center; gap:8px; }
+  .budget-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .budget-box { min-width:170px; }
   .budget-box { border:1px solid var(--soft); background:var(--panel); border-radius:var(--r); padding:18px 20px; }
   .budget-box.total { border-color:var(--red); }
   .budget-label { font-size:14px; color:var(--sub); }
@@ -177,7 +178,10 @@
   .focus-card { border:1px solid var(--soft); background:var(--panel); border-radius:var(--r); padding:18px 20px; }
   .focus-no { font-size:22px; font-weight:700; color:var(--red); line-height:1; }
   .focus-text { font-size:15px; line-height:1.7; margin-top:8px; color:var(--ink); }
-  @media (max-width:760px) { .budget-row { grid-template-columns:1fr; } .budget-op { padding:4px 0; } }
+  .ed-row { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; padding:12px; border:1px solid var(--soft); margin-bottom:12px; }
+  .ed-f { display:flex; flex-direction:column; gap:4px; flex:1 1 180px; }
+  .ed-f input { width:100%; }
+  .ed-wide { flex:1 1 420px; }
   .section-h { font-size:16px; font-weight:600; margin:40px 0 12px; color:var(--ink); border-left:4px solid var(--red); padding-left:10px; }
   .detail { margin-top:30px; border-top:1px solid var(--line); padding-top:22px; }
   .detail h3 { font-size:17px; font-weight:500; margin:0 0 16px; }
@@ -222,7 +226,7 @@
   .flow-result { background:var(--tint); }
   .flow-total { background:var(--blue); color:var(--panel); font-weight:500; }
   .flow-arrow { color:var(--sub); font-size:16px; text-align:center; align-self:center; }
-  .home-menu .btn, .home-menu .btn.solid { width:100%; padding:12px 16px; font-size:15px; text-align:left; background:var(--panel); color:var(--ink); border:1px solid var(--line); }
+  .home-menu .btn, .home-menu .btn.solid { width:100%; padding:12px 16px; font-size:15px; text-align:left; background:transparent; color:var(--ink); border:1px solid var(--line); }
 
   /* ログイン */
   .login-wrap { max-width:400px; margin:90px auto; padding:0 22px; }
@@ -341,61 +345,12 @@
           <div class="home-btns">
             <button class="btn hidden" id="homeAccounts">アカウント管理</button>
             <button class="btn hidden" id="homeItems">評価項目管理</button>
+            <button class="btn hidden" id="homeGoals">年間目標管理</button>
             <button class="btn hidden" id="homeStores">店舗登録</button>
           </div>
         </div>
       </div>
-        <div class="home-main">
-            <h3 class="goal-title">2027年目標</h3>
-          <div class="goal-grid">
-            <div class="goal-card"><div class="goal-label">全店舗売上</div><div><span class="goal-num">8</span><span class="goal-unit">億円</span></div></div>
-            <div class="goal-card"><div class="goal-label">既存店の売上（前年比）</div><div><span class="goal-num">+8</span><span class="goal-unit">%</span></div></div>
-            <div class="goal-card"><div class="goal-label">新店舗数</div><div><span class="goal-num">5</span><span class="goal-unit">店舗</span></div></div>
-            <div class="goal-card"><div class="goal-label">年末の営業店舗数</div><div><span class="goal-num">22</span><span class="goal-unit">店舗</span></div></div>
-            <div class="goal-card"><div class="goal-label">新しく働き始める仲間</div><div><span class="goal-num">20</span><span class="goal-unit">名</span></div></div>
-            <div class="goal-card"><div class="goal-label">既存スタッフの年間離職率</div><div><span class="goal-num">5</span><span class="goal-unit">%</span></div></div>
-          </div>
-        <div class="plan-block">
-          <h3 class="plan-h">出店スケジュール</h3>
-          <ol class="plan-timeline">
-            <li><span class="plan-when">3月末まで</span>
-              <div class="plan-what">関西・沖縄で各1店、合計2店舗を開業</div></li>
-            <li><span class="plan-when">9月ごろ</span>
-              <div class="plan-what">関西・沖縄で各1店、さらに2店を開業</div></li>
-            <li><span class="plan-when">年末まで</span>
-              <div class="plan-what">三宮の移転先1店を開業
-                <small>現店舗は12月の契約満了近くまで営業し、新店舗へつなぎます。</small></div></li>
-          </ol>
-        </div>
-
-        <div class="plan-block">
-          <h3 class="plan-h">求人予算（年間）</h3>
-          <div class="budget-row">
-            <div class="budget-box total"><div class="budget-label">年間の総採用予算</div>
-              <div><span class="budget-num">1,248</span><span class="budget-unit">万円</span></div></div>
-            <div class="budget-op">＝</div>
-            <div class="budget-box"><div class="budget-label">求人活動費</div>
-              <div><span class="budget-num">648</span><span class="budget-unit">万円</span></div></div>
-            <div class="budget-op">＋</div>
-            <div class="budget-box"><div class="budget-label">入社祝い金</div>
-              <div><span class="budget-num">600</span><span class="budget-unit">万円</span></div></div>
-          </div>
-        </div>
-
-        <div class="plan-block">
-          <h3 class="plan-h">2027年度の重点施策</h3>
-          <div class="focus-grid">
-            <div class="focus-card"><div class="focus-no">1</div>
-              <div class="focus-text">営業時間の短縮・料金改定・付加価値報酬</div></div>
-            <div class="focus-card"><div class="focus-no">2</div>
-              <div class="focus-text">日本理容・琉球理容の独自商品。開発に着手し、店頭販売を始める</div></div>
-            <div class="focus-card"><div class="focus-no">3</div>
-              <div class="focus-text">サークル活動を拡充し、店舗を越えた交流の機会を増やす</div></div>
-            <div class="focus-card"><div class="focus-no">4</div>
-              <div class="focus-text">沖縄の新事業「スカルプインク」</div></div>
-          </div>
-        </div>
-        </div>
+        <div class="home-main" id="topGoals"></div>
       </div>
     </section>
 
@@ -508,7 +463,41 @@
         <div class="row"><button class="btn sm" id="addField">現場の項目を追加</button></div>
       </div>
     </section>
-    <!-- 店舗登録（N1） -->
+    <!-- 年間目標管理（管理者）：TOPに出す文言を編集 -->
+  <section id="view-goals" class="hidden">
+    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="goalsBack">ホームへ戻る</button></div>
+    <div class="title"><h2>年間目標管理</h2><span class="en">Annual Goals</span></div>
+    <div class="row"><button class="btn solid sm" id="goalsSave">保存</button></div>
+    <div id="goalsMsg"></div>
+    <p class="muted" style="font-size:14px">ここで入力した内容が、ログイン後のTOPページに表示されます。</p>
+
+    <h3 class="section-h">目標（カード）</h3>
+    <div class="field"><label class="lb" for="edHGoals">見出し</label><input id="edHGoals"></div>
+    <div id="edGoals"></div>
+    <div class="row"><button class="btn sm" data-add="goals" type="button">目標を追加</button></div>
+
+    <h3 class="section-h">出店スケジュール</h3>
+    <div class="field"><label class="lb" for="edHSchedule">見出し</label><input id="edHSchedule"></div>
+    <div id="edSchedule"></div>
+    <div class="row"><button class="btn sm" data-add="schedule" type="button">スケジュールを追加</button></div>
+
+    <h3 class="section-h">求人予算</h3>
+    <div class="field"><label class="lb" for="edHBudget">見出し</label><input id="edHBudget"></div>
+    <div class="field"><label class="lb" for="edBudgetTitle">合計の項目名</label><input id="edBudgetTitle"></div>
+    <div class="row" style="gap:12px">
+      <div class="field" style="max-width:220px"><label class="lb" for="edBudgetTotal">合計の金額</label><input id="edBudgetTotal"></div>
+      <div class="field" style="max-width:120px"><label class="lb" for="edBudgetUnit">単位</label><input id="edBudgetUnit"></div>
+    </div>
+    <div id="edBudgetItems"></div>
+    <div class="row"><button class="btn sm" data-add="budgetItems" type="button">内訳を追加</button></div>
+
+    <h3 class="section-h">重点施策</h3>
+    <div class="field"><label class="lb" for="edHFocus">見出し</label><input id="edHFocus"></div>
+    <div id="edFocus"></div>
+    <div class="row"><button class="btn sm" data-add="focus" type="button">施策を追加</button></div>
+  </section>
+
+  <!-- 店舗登録（N1） -->
   <!-- 評価の説明（全員）：評価の流れ・割合・点数の付け方 -->
   <section id="view-eval-guide" class="hidden">
     <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalGuideBack">ホームへ戻る</button></div>
@@ -721,10 +710,11 @@ const MENU_ITEMS = [
   { key: 'eval_guide', label: '評価の説明' },
   { key: 'accounts', label: 'アカウント管理' },
   { key: 'items', label: '評価項目管理' },
+  { key: 'goals', label: '年間目標管理' },
   { key: 'stores', label: '店舗登録' }
 ];
 // 自分自身で変更できるメニュー（ほかは他の管理者が変更する）
-const SELF_MENU_KEYS = ['weekly_input', 'eval_guide'];
+const SELF_MENU_KEYS = ['weekly_input', 'eval_guide', 'goals'];
 // メニューの初期値（まだ設定がないアカウント用）：管理者は全部、それ以外は週報のみ
 function defaultMenus(role) {
   if (role === 'N1') return MENU_ITEMS.map(m => m.key);
@@ -847,6 +837,115 @@ function enterApp() {
 }
 
 // ログイン直後のメニュー（週報・評価）
+// ===== 年間目標（TOPに表示）=====
+let goalsCache = null;
+function renderTopGoals(g) {
+  const h = g.headings || {};
+  const goals = (g.goals || []).map(x => `<div class="goal-card"><div class="goal-label">${esc(x.label)}</div><div><span class="goal-num">${esc(x.value)}</span><span class="goal-unit">${esc(x.unit)}</span></div></div>`).join('');
+  const sched = (g.schedule || []).map(x => `<li><span class="plan-when">${esc(x.when)}</span><div class="plan-what">${esc(x.text)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</div></li>`).join('');
+  const b = g.budget || {};
+  const items = (b.items || []);
+  const budgetRow = `<div class="budget-row">
+      <div class="budget-box total"><div class="budget-label">${esc(b.title)}</div>
+        <div><span class="budget-num">${esc(b.total)}</span><span class="budget-unit">${esc(b.unit)}</span></div></div>
+      ${items.length ? '<div class="budget-op">＝</div>' : ''}
+      ${items.map((i, n) => `${n ? '<div class="budget-op">＋</div>' : ''}<div class="budget-box"><div class="budget-label">${esc(i.label)}</div><div><span class="budget-num">${esc(i.value)}</span><span class="budget-unit">${esc(b.unit)}</span></div></div>`).join('')}
+    </div>`;
+  const focus = (g.focus || []).map((f, n) => `<div class="focus-card"><div class="focus-no">${n + 1}</div><div class="focus-text">${esc(f.text)}</div></div>`).join('');
+  $('topGoals').innerHTML = `
+    <h3 class="goal-title">${esc(h.goals)}</h3>
+    <div class="goal-grid">${goals}</div>
+    <div class="plan-block"><h3 class="plan-h">${esc(h.schedule)}</h3><ol class="plan-timeline">${sched}</ol></div>
+    <div class="plan-block"><h3 class="plan-h">${esc(h.budget)}</h3>${budgetRow}</div>
+    <div class="plan-block"><h3 class="plan-h">${esc(h.focus)}</h3><div class="focus-grid">${focus}</div></div>`;
+}
+async function loadTopGoals() {
+  try {
+    goalsCache = await api('getAnnualGoals', {}, '読み込んでいます');
+    renderTopGoals(goalsCache);
+  } catch (e) {
+    $('topGoals').innerHTML = `<div class="msg err">年間目標を読み込めませんでした（${esc(e.message)}）</div>`;
+  }
+}
+
+// ===== 年間目標管理（編集）=====
+const ED = {
+  goals: { box: 'edGoals', fields: [['label', '項目'], ['value', '数字'], ['unit', '単位']] },
+  schedule: { box: 'edSchedule', fields: [['when', '時期'], ['text', '内容'], ['note', '補足（任意）']] },
+  budgetItems: { box: 'edBudgetItems', fields: [['label', '内訳の項目'], ['value', '金額']] },
+  focus: { box: 'edFocus', fields: [['text', '施策の内容']] }
+};
+function edRowHtml(kind, o = {}) {
+  const wide = ED[kind].fields.length === 1 ? ' ed-wide' : '';
+  return `<div class="ed-row" data-kind="${kind}">${ED[kind].fields.map(([f, l]) => `<label class="ed-f${wide}"><span class="lb">${l}</span><input data-f="${f}" value="${esc(o[f] || '')}"></label>`).join('')}<button class="btn sm danger" type="button" data-rm="1">削除</button></div>`;
+}
+function addEdRow(kind, o) {
+  $(ED[kind].box).insertAdjacentHTML('beforeend', edRowHtml(kind, o || {}));
+}
+function edCollect(kind) {
+  return [...document.querySelectorAll(`#${ED[kind].box} .ed-row`)].map(row => {
+    const o = {};
+    row.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
+    return o;
+  });
+}
+function fillGoalsEditor(g) {
+  const h = g.headings || {};
+  const b = g.budget || {};
+  $('edHGoals').value = h.goals || '';
+  $('edHSchedule').value = h.schedule || '';
+  $('edHBudget').value = h.budget || '';
+  $('edHFocus').value = h.focus || '';
+  $('edBudgetTitle').value = b.title || '';
+  $('edBudgetTotal').value = b.total || '';
+  $('edBudgetUnit').value = b.unit || '';
+  ['goals', 'schedule', 'budgetItems', 'focus'].forEach(k => { $(ED[k].box).innerHTML = ''; });
+  (g.goals || []).forEach(x => addEdRow('goals', x));
+  (g.schedule || []).forEach(x => addEdRow('schedule', x));
+  (b.items || []).forEach(x => addEdRow('budgetItems', x));
+  (g.focus || []).forEach(x => addEdRow('focus', x));
+}
+async function showGoalsAdmin() {
+  setCrumbs(['ホーム', '年間目標管理']);
+  $('view-home').classList.add('hidden');
+  $('view-goals').classList.remove('hidden');
+  window.scrollTo({ top: 0 });
+  showMsg($('goalsMsg'), '');
+  try {
+    const g = await api('getAnnualGoals', {}, '読み込んでいます');
+    fillGoalsEditor(g);
+    unsaved = false;
+  } catch (e) {
+    showMsg($('goalsMsg'), e.message);
+  }
+}
+async function saveGoalsAdmin() {
+  const payload = {
+    headings: { goals: $('edHGoals').value, schedule: $('edHSchedule').value, budget: $('edHBudget').value, focus: $('edHFocus').value },
+    goals: edCollect('goals'),
+    schedule: edCollect('schedule'),
+    budget: { title: $('edBudgetTitle').value, total: $('edBudgetTotal').value, unit: $('edBudgetUnit').value, items: edCollect('budgetItems') },
+    focus: edCollect('focus')
+  };
+  try {
+    await api('saveAnnualGoals', { goals: payload }, '保存しています');
+    unsaved = false;
+    showMsg($('goalsMsg'), '保存しました。TOPに反映されています。', true);
+    await loadTopGoals();
+  } catch (e) {
+    showMsg($('goalsMsg'), e.message);
+  }
+}
+$('goalsSave').addEventListener('click', saveGoalsAdmin);
+$('goalsBack').addEventListener('click', () => { if (canLeave()) showHome(); });
+$('homeGoals').addEventListener('click', () => { if (canLeave()) showGoalsAdmin(); });
+$('view-goals').addEventListener('click', e => {
+  const add = e.target.closest('[data-add]');
+  if (add) { addEdRow(add.dataset.add); unsaved = true; return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { rm.closest('.ed-row').remove(); unsaved = true; }
+});
+
 function showHome() {
   setCrumbs(['ホーム']);
   $('homeWeekly').textContent = me.role === 'N1' ? '週報の確認' : '週報の記入';
@@ -860,8 +959,11 @@ function showHome() {
   $('homeAccounts').classList.toggle('hidden', !menus.includes('accounts'));
   $('homeItems').classList.toggle('hidden', !menus.includes('items'));
   $('homeStores').classList.toggle('hidden', !menus.includes('stores'));
+  $('homeGoals').classList.toggle('hidden', !menus.includes('goals'));
+  loadTopGoals();
   $('view-items').classList.add('hidden');
   $('view-stores').classList.add('hidden');
+  $('view-goals').classList.add('hidden');
   $('view-eval-input').classList.add('hidden');
   $('view-eval-check').classList.add('hidden');
   $('view-eval-guide').classList.add('hidden');
@@ -1857,7 +1959,7 @@ function markDirty(e) {
   if (e.target.id === 'n2Week' || e.target.id === 'critDept') return;
   unsaved = true;
 }
-['view-n2', 'view-items', 'view-stores', 'tab-accounts'].forEach(id => {
+['view-n2', 'view-items', 'view-stores', 'view-goals', 'tab-accounts'].forEach(id => {
   $(id).addEventListener('input', markDirty);
   $(id).addEventListener('change', markDirty);
 });

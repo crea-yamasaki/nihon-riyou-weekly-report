@@ -8,7 +8,8 @@ const SHEET_DEFS = {
   admin_replies: ['reply_id', 'user_id', 'week_start', 'reply', 'promise', 'replied_by', 'updated_at'],
   stores: ['store_name', 'manager_name', 'admin_name', 'updated_at'],
   staff_evals: ['target_user_id', 'evaluator_id', 'scores', 'total', 'updated_at', 'period'],
-  eval_periods: ['period', 'status', 'started_at', 'ended_at']
+  eval_periods: ['period', 'status', 'started_at', 'ended_at'],
+  site_settings: ['key', 'value', 'updated_at', 'updated_by']
 };
 const ROLES = ['N1', 'N2', 'N3', 'N4'];
 const TZ = 'Asia/Tokyo';
@@ -75,6 +76,8 @@ function route_(req) {
   if (act === 'listEvalItems') return listEvalItems_();
   // 自分のパスワード変更（全員）
   if (act === 'changeOwnPassword') return changeOwnPassword_(me, req);
+  // 年間目標（TOPに表示）：全員が読める
+  if (act === 'getAnnualGoals') return getAnnualGoals_();
   // ここから下はN1（管理者）専用
   if (me.role !== 'N1') throw new Error('forbidden');
   switch (act) {
@@ -96,6 +99,7 @@ function route_(req) {
     case 'startEvalPeriod': return startEvalPeriod_();
     case 'endEvalPeriod': return endEvalPeriod_();
     case 'seedRandomEvals': return seedRandomEvals_();
+    case 'saveAnnualGoals': return saveAnnualGoals_(me, req);
     default: throw new Error('unknown_action');
   }
 }
@@ -782,9 +786,9 @@ function publicUser_(u) {
 }
 
 // 表示メニュー（週報・評価・アカウント管理・評価項目管理・店舗登録）
-const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'eval_input', 'eval_guide', 'accounts', 'items', 'stores'];
+const MENU_KEYS_ = ['weekly', 'weekly_input', 'eval', 'eval_input', 'eval_guide', 'accounts', 'items', 'goals', 'stores'];
 // 自分自身で変更できるメニュー（ほかは現状を維持）
-const SELF_MENU_KEYS_ = ['weekly_input', 'eval_guide'];
+const SELF_MENU_KEYS_ = ['weekly_input', 'eval_guide', 'goals'];
 function defaultMenus_(role) {
   if (role === 'N1') return MENU_KEYS_.slice();
   if (role === 'N4') return ['eval_input'];
@@ -915,4 +919,75 @@ function saveStores_(req) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ===== 年間目標（TOPに表示する文言）=====
+const ANNUAL_GOALS_KEY_ = 'annual_goals';
+function defaultAnnualGoals_() {
+  return {
+    headings: { goals: '2027年目標', schedule: '出店スケジュール', budget: '求人予算（年間）', focus: '2027年度の重点施策' },
+    goals: [
+      { label: '全店舗売上', value: '8', unit: '億円' },
+      { label: '既存店の売上（前年比）', value: '+8', unit: '%' },
+      { label: '新店舗数', value: '5', unit: '店舗' },
+      { label: '年末の営業店舗数', value: '22', unit: '店舗' },
+      { label: '新しく働き始める仲間', value: '20', unit: '名' },
+      { label: '既存スタッフの年間離職率', value: '5', unit: '%' }
+    ],
+    schedule: [
+      { when: '3月末まで', text: '関西・沖縄で各1店、合計2店舗を開業', note: '' },
+      { when: '9月ごろ', text: '関西・沖縄で各1店、さらに2店を開業', note: '' },
+      { when: '年末まで', text: '三宮の移転先1店を開業', note: '現店舗は12月の契約満了近くまで営業し、新店舗へつなぎます。' }
+    ],
+    budget: {
+      title: '年間の総採用予算', total: '1,248', unit: '万円',
+      items: [{ label: '求人活動費', value: '648' }, { label: '入社祝い金', value: '600' }]
+    },
+    focus: [
+      { text: '営業時間の短縮・料金改定・付加価値報酬' },
+      { text: '日本理容・琉球理容の独自商品。開発に着手し、店頭販売を始める' },
+      { text: 'サークル活動を拡充し、店舗を越えた交流の機会を増やす' },
+      { text: '沖縄の新事業「スカルプインク」' }
+    ]
+  };
+}
+// 保存前に長さと形を整える（空の行は捨てる）
+function sanitizeAnnualGoals_(v) {
+  const o = v && typeof v === 'object' ? v : {};
+  const s = function (x) { return txt_(x).trim().slice(0, 200); };
+  const arr = function (a, n, f) {
+    return (Array.isArray(a) ? a : []).slice(0, n).map(f)
+      .filter(function (r) { return Object.keys(r).some(function (k) { return r[k] !== ''; }); });
+  };
+  const h = o.headings || {};
+  const b = o.budget || {};
+  return {
+    headings: { goals: s(h.goals), schedule: s(h.schedule), budget: s(h.budget), focus: s(h.focus) },
+    goals: arr(o.goals, 12, function (g) { return { label: s(g.label), value: s(g.value), unit: s(g.unit) }; }),
+    schedule: arr(o.schedule, 12, function (x) { return { when: s(x.when), text: s(x.text), note: s(x.note) }; }),
+    budget: {
+      title: s(b.title), total: s(b.total), unit: s(b.unit),
+      items: arr(b.items, 8, function (i) { return { label: s(i.label), value: s(i.value) }; })
+    },
+    focus: arr(o.focus, 12, function (f) { return { text: s(f.text) }; })
+  };
+}
+function siteRow_(key) {
+  ensureSheet_('site_settings');
+  return sheetRows_('site_settings').find(function (r) { return txt_(r.key) === key; }) || null;
+}
+function getAnnualGoals_() {
+  const row = siteRow_(ANNUAL_GOALS_KEY_);
+  if (row && txt_(row.value)) {
+    try { return JSON.parse(txt_(row.value)); } catch (e) { /* 壊れていたら初期値 */ }
+  }
+  return defaultAnnualGoals_();
+}
+function saveAnnualGoals_(me, req) {
+  const d = sanitizeAnnualGoals_(req.goals);
+  const obj = { key: ANNUAL_GOALS_KEY_, value: JSON.stringify(d), updated_at: nowStr_(), updated_by: String(me.user_id) };
+  const row = siteRow_(ANNUAL_GOALS_KEY_);
+  if (row) updateRow_('site_settings', row._row, obj);
+  else appendRow_('site_settings', obj);
+  return { saved: true };
 }
