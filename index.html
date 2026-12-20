@@ -168,12 +168,12 @@
   .guide-table th { font-weight:500; color:var(--sub); font-size:13px; }
   .guide-steps { padding-left:1.4em; font-size:14px; line-height:1.9; margin:6px 0; }
   .guide-formula { margin:14px 0; padding:14px 16px; border:1px solid var(--soft); background:var(--tint); font-size:14px; line-height:2; }
-  .flow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
-  .flow-box { padding:12px 14px; border:1px solid var(--blue); background:var(--panel); font-size:14px; line-height:1.5; }
+  .flow { display:grid; grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr); align-items:stretch; gap:6px; margin:12px 0; }
+  .flow-box { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; padding:10px 6px; border:1px solid var(--blue); background:var(--panel); font-size:13px; line-height:1.4; text-align:center; }
   .flow-box small { display:block; color:var(--sub); font-size:12px; }
   .flow-result { background:var(--tint); }
   .flow-total { background:var(--blue); color:var(--panel); font-weight:500; }
-  .flow-arrow { color:var(--sub); font-size:16px; }
+  .flow-arrow { color:var(--sub); font-size:16px; text-align:center; align-self:center; }
   .home-menu .btn, .home-menu .btn.solid { width:100%; padding:22px 0; font-size:18px; background:var(--panel); color:var(--ink); border:2px solid var(--blue); }
 
   /* ログイン */
@@ -281,7 +281,6 @@
         <div class="home-group" id="grpEval">
           <h3 class="home-h">評価</h3>
           <div class="home-btns">
-            <button class="btn" id="homeEvalGuide">評価の説明</button>
             <button class="btn" id="homeEval">評価の確認</button>
             <button class="btn hidden" id="homeEvalInput">評価を記入</button>
           </div>
@@ -290,6 +289,7 @@
           <h3 class="home-h">管理</h3>
           <div class="home-btns">
             <button class="btn hidden" id="homeAccounts">アカウント管理</button>
+            <button class="btn" id="homeEvalGuide">評価の説明</button>
             <button class="btn hidden" id="homeItems">評価項目管理</button>
             <button class="btn hidden" id="homeStores">店舗登録</button>
           </div>
@@ -433,18 +433,7 @@
         <div class="flow-box flow-total">総合点</div>
       </div>
 
-      <h3 class="section-h">2. 評価する人と割合</h3>
-      <table class="guide-table">
-        <thead><tr><th>評価者</th><th>対象</th><th>割合</th></tr></thead>
-        <tbody>
-          <tr><td>管理者（N1）</td><td>管理者</td><td>40％</td></tr>
-          <tr><td>他の幹部（N2）</td><td>他の幹部</td><td>20％</td></tr>
-          <tr><td>店長・現場</td><td>請け負う管理店舗の店長</td><td>40％</td></tr>
-          <tr><td>本人（参考）</td><td>本人（自己評価）</td><td>総合点には含めない</td></tr>
-        </tbody>
-      </table>
-
-      <h3 class="section-h">3. 点数の付け方</h3>
+      <h3 class="section-h">2. 点数の付け方</h3>
       <table class="guide-table">
         <thead><tr><th>点数</th><th>評価</th></tr></thead>
         <tbody>
@@ -456,7 +445,7 @@
       </table>
       <p class="guide-note">各項目を4段階で評価します。定性10項目は、同じ配点です。</p>
 
-      <h3 class="section-h">4. 計算のしかた</h3>
+      <h3 class="section-h">3. 計算のしかた</h3>
       <ol class="guide-steps">
         <li>評価者が、各項目に1〜4点を付けます。</li>
         <li>評価者のグループごと（管理者・他の幹部・店長）に、点数の平均を出します。</li>
@@ -468,7 +457,7 @@
         総合点 ＝ 定性の点数 ＋ 定量の点数
       </div>
 
-      <h3 class="section-h">5. 定性評価（10項目）</h3>
+      <h3 class="section-h">4. 定性評価（10項目）</h3>
       <table class="guide-table">
         <thead><tr><th>No.</th><th>評価項目</th></tr></thead>
         <tbody>
@@ -485,7 +474,7 @@
         </tbody>
       </table>
 
-      <h3 class="section-h">6. 定量評価（部門別・各4項目）</h3>
+      <h3 class="section-h">5. 定量評価（部門別・各4項目）</h3>
       <table class="guide-table">
         <thead><tr><th>部門</th><th>評価項目</th></tr></thead>
         <tbody>
@@ -501,7 +490,7 @@
       </table>
       <p class="guide-note">定量評価は、半年ごとに成果と取り組みを確認します。数値の定義は「数値指標・定義書」で照合します。</p>
 
-      <h3 class="section-h">7. 注意</h3>
+      <h3 class="section-h">6. 注意</h3>
       <ul class="guide-steps">
         <li>自己評価は、総合点に入れません。本人と周りの見方の違いを、面談で確認するための参考にします。</li>
         <li>自己評価も、評価の進捗に含みます。評価期間を終了するには、自己評価を含めて全員分の評価が必要です。</li>
