@@ -468,11 +468,13 @@
       </div>
       <div id="itemsCritPage" class="hidden">
         <h3 class="section-h">目標評価（評価基準）</h3>
+        <div data-tf-box style="display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:14px;font-size:13px"></div>
         <div id="itemsCrit"></div>
         <div class="row"><button class="btn sm" id="addCrit">基準の項目を追加</button></div>
       </div>
       <div id="itemsFieldPage" class="hidden">
         <h3 class="section-h">現場評価（店長N3が評価する項目）</h3>
+        <div data-tf-box style="display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:14px;font-size:13px"></div>
         <div id="itemsField"></div>
         <div class="row"><button class="btn sm" id="addField">現場の項目を追加</button></div>
       </div>
@@ -1535,10 +1537,32 @@ async function loadItems() {
     renumberQual();
     renumberCrit();
     renumberField();
+    renderTargetFilters();
   } catch (e) {
     showMsg($('itemsMsg'), e.message);
   }
 }
+
+// 目標評価・現場評価の絞り込み：チェックした幹部が評価対象の項目だけ表示（何もチェックしなければ全部）
+const tfSelected = new Set();
+function renderTargetFilters() {
+  document.querySelectorAll('[data-tf-box]').forEach(box => {
+    box.innerHTML = '<span style="font-weight:700">絞り込み（評価対象者）</span>' + staffN2.map(u => `<label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" data-tf-user value="${esc(u.user_id)}" ${tfSelected.has(String(u.user_id)) ? 'checked' : ''} style="width:auto;margin:0">${esc(u.name)}</label>`).join('');
+  });
+  applyTargetFilter();
+}
+function applyTargetFilter() {
+  document.querySelectorAll('#itemsCrit .item-card, #itemsField .item-card').forEach(card => {
+    const on = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
+    card.classList.toggle('hidden', tfSelected.size > 0 && !on.some(id => tfSelected.has(id)));
+  });
+}
+$('view-items').addEventListener('change', e => {
+  if (!e.target.matches('[data-tf-user]')) return;
+  tfSelected.clear();
+  document.querySelectorAll('[data-tf-user]:checked').forEach(el => tfSelected.add(el.value));
+  applyTargetFilter();
+});
 
 function readItemRows() {
   return [...document.querySelectorAll('#view-items .item-card')].map(card => {
