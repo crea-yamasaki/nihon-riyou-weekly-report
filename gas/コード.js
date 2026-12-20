@@ -88,7 +88,7 @@ function route_(req) {
   // ここから下はN1（管理者）専用
   if (me.role !== 'N1') throw new Error('forbidden');
   switch (act) {
-    case 'listUsers': return sheetRows_('users').map(publicUser_);
+    case 'listUsers': return listUsers_();
     case 'createUser': return createUser_(req);
     case 'updateUser': return updateUser_(req, me);
     case 'resetPassword': return resetPassword_(req);
@@ -212,6 +212,15 @@ function createUser_(req) {
   return publicUser_(findUser_(req.user_id));
 }
 
+// 一覧：各従業員（N2）の定量の担当部門を付けて返す
+function listUsers_() {
+  const map = critTargetsMap_();
+  return sheetRows_('users').map(function (u) {
+    const p = publicUser_(u);
+    p.crit_depts = critDeptsOf_(map, u.user_id);
+    return p;
+  });
+}
 function updateUser_(req, me) {
   const u = findUser_(req.user_id);
   if (!u) throw new Error('not_found');
@@ -249,6 +258,18 @@ function updateUser_(req, me) {
     } else {
       changes.menus = menusToCell_(reqMenus);
     }
+  }
+  // 定量の担当部門（従業員N2のみ）：部門ごとの対象者を付け替える
+  if (req.crit_depts !== undefined && u.role === 'N2') {
+    const want = (Array.isArray(req.crit_depts) ? req.crit_depts : []).map(String);
+    const oldId = String(u.user_id);
+    const map = critTargetsMap_();
+    Object.keys(map).forEach(function (d) {
+      map[d] = (map[d] || []).map(function (x) { return x === oldId ? targetId : x; })
+        .filter(function (x) { return x !== targetId; });
+    });
+    want.forEach(function (d) { map[d] = (map[d] || []).concat([targetId]); });
+    saveCritTargets_(map);
   }
   updateRow_('users', u._row, changes);
   return publicUser_(findUser_(targetId));
