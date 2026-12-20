@@ -221,12 +221,14 @@
   /* ログイン直後のメニュー */
   #view-home { position:relative; isolation:isolate; min-height:760px; }
   #view-home::before { content:""; position:fixed; top:0; right:0; width:min(640px, 60vw); height:min(640px, 60vw); max-height:100vh; z-index:-1; pointer-events:none; background:url(top-bg.png) right top / contain no-repeat; opacity:.4; }
-  .home-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:44px; align-items:start; margin-top:12px; }
+  .app-shell { display:grid; grid-template-columns:220px minmax(0,1fr); gap:36px; align-items:start; max-width:1240px; margin:0 auto; padding:36px 24px 90px; }
+  .app-shell main { max-width:none; margin:0; padding:0; }
+  .side-menu { position:sticky; top:16px; }
   .home-menu { margin:0; padding:0; }
   .home-group { margin-bottom:30px; }
   .home-h { font-size:15px; font-weight:600; color:var(--ink); margin:0 0 12px; padding-bottom:8px; border-bottom:2px solid var(--red); letter-spacing:.06em; }
   .home-btns { display:flex; flex-direction:column; gap:10px; }
-  @media (max-width:760px) { .home-layout { grid-template-columns:1fr; gap:24px; } }
+  @media (max-width:760px) { .app-shell { grid-template-columns:1fr; gap:20px; padding:20px 16px 70px; } .side-menu { position:static; } }
   .guide { max-width:780px; }
   .guide p { font-size:14px; line-height:1.8; }
   .guide-note { color:var(--sub); font-size:13px !important; margin:8px 0 0; }
@@ -337,10 +339,8 @@
   </header>
   <nav class="crumbs" id="crumbs"></nav>
 
-  <main>
-    <!-- ログイン直後のメニュー（N1・N2共通） -->
-    <section id="view-home" class="hidden">
-      <div class="home-layout">
+  <div class="app-shell">
+    <aside class="side-menu" id="sideMenu">
       <div class="home-menu">
         <div class="home-group" id="grpWeekly">
           <h3 class="home-h">週報</h3>
@@ -366,8 +366,12 @@
           </div>
         </div>
       </div>
-        <div class="home-main" id="topGoals"></div>
-      </div>
+    </aside>
+
+  <main>
+    <!-- ログイン直後のメニュー（N1・N2共通） -->
+    <section id="view-home" class="hidden">
+      <div class="home-main" id="topGoals"></div>
     </section>
 
     <!-- N2：週報 -->
@@ -663,6 +667,7 @@
     </table>
   </section>
   </main>
+  </div>
 </div>
 
 <!-- モーダル -->
@@ -789,7 +794,9 @@ async function api(action, payload = {}, text = '読み込み中です') {
 }
 
 // ===== パンくず =====
+// 画面を切り替えるときの共通処理：いったん全画面を隠す（各画面の表示は呼び出し側で行う）
 function setCrumbs(labels) {
+  document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
   $('crumbs').innerHTML = labels.map((t, i) => (i === 0 && labels.length > 1)
     ? `<a href="#" data-home="1">${esc(t)}</a>`
     : `<span class="cur">${esc(t)}</span>`).join(' › ');
