@@ -518,6 +518,7 @@
   <section id="view-eval-guide" class="hidden">
     <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalGuideBack">ホームへ戻る</button></div>
     <div class="title"><h2>評価の説明</h2><span class="en">How Evaluation Works</span></div>
+    <div id="evalGuideMsg"></div>
     <div class="guide">
 
       <h3 class="section-h">登場人物</h3>
@@ -579,43 +580,16 @@
 
       <h3 class="section-h">5. 目標評価</h3>
       <table class="guide-table">
-        <thead><tr><th style="width:60px">No.</th><th>評価項目</th></tr></thead>
-        <tbody>
-          <tr><td>1</td><td>月次の全社売上・着地管理</td></tr>
-          <tr><td>2</td><td>公式サイト・各店SNSの運用と集客改善</td></tr>
-          <tr><td>3</td><td>求人媒体からの有効応募</td></tr>
-          <tr><td>4</td><td>採用費を総予算内に収める</td></tr>
-          <tr><td>5</td><td>三宮の事業を止めない移転準備</td></tr>
-          <tr><td>6</td><td>純増4店の投資・契約・開設手続</td></tr>
-          <tr><td>7</td><td>月次精算と業務システムの運用管理</td></tr>
-          <tr><td>8</td><td>営業時間・料金・付加価値報酬の判断資料</td></tr>
-          <tr><td>9</td><td>整髪商材の委託先と製造予算</td></tr>
-          <tr><td>10</td><td>サークル拡充を支える本部手続</td></tr>
-          <tr><td>11</td><td>関西比較13店の売上を伸ばす</td></tr>
-          <tr><td>12</td><td>関西の実入職を確保する</td></tr>
-          <tr><td>13</td><td>既存スタッフの離職を抑える</td></tr>
-          <tr><td>14</td><td>関西の新人の半年定着</td></tr>
-          <tr><td>15</td><td>関西新店・三宮の人員配置と既存店の営業維持</td></tr>
-          <tr><td>16</td><td>関西の新商材開発と店頭での検証</td></tr>
-          <tr><td>17</td><td>全社の理容技術水準を引き上げる</td></tr>
-          <tr><td>18</td><td>関西の重要な現場課題を解決する</td></tr>
-          <tr><td>19</td><td>関西の店長・代行候補を育てる</td></tr>
-          <tr><td>20</td><td>店舗を越えた交流を増やす（関西）</td></tr>
-          <tr><td>21</td><td>沖縄の通年比較3店の売上を伸ばす</td></tr>
-          <tr><td>22</td><td>宜野湾を月商280万円の店にする</td></tr>
-          <tr><td>23</td><td>沖縄の実入職を確保する</td></tr>
-          <tr><td>24</td><td>沖縄の新人の半年定着</td></tr>
-          <tr><td>25</td><td>沖縄2新店の開業と開業後90日の運営</td></tr>
-          <tr><td>26</td><td>沖縄の新商材開発と店頭での検証</td></tr>
-          <tr><td>27</td><td>関西委任3店の運営改善を定着させる</td></tr>
-          <tr><td>28</td><td>沖縄の接客基準と店長の指導を定着させる</td></tr>
-          <tr><td>29</td><td>沖縄新事業の開始条件と事業管理</td></tr>
-          <tr><td>30</td><td>店舗を越えた交流を増やす（沖縄）</td></tr>
-        </tbody>
+        <thead><tr><th style="width:60px">No.</th><th>評価項目</th><th>該当者</th></tr></thead>
+        <tbody id="guideCritBody"></tbody>
       </table>
       <p class="guide-note">目標評価は、半年ごとに成果と取り組みを確認します。数値の定義は「数値指標・定義書」で照合します。</p>
 
       <h3 class="section-h">6. 現場評価</h3>
+      <table class="guide-table">
+        <thead><tr><th style="width:60px">No.</th><th>評価項目</th></tr></thead>
+        <tbody id="guideFieldBody"></tbody>
+      </table>
       <p class="guide-note">現場評価の項目は、評価項目管理の「現場評価」で作成します。項目がまだないあいだは、現場評価は合計点に入りません。</p>
 
       <h3 class="section-h">7. 注意</h3>
@@ -866,7 +840,7 @@ function renderTopGoals(g) {
       ${items.length ? '<div class="budget-op">＝</div>' : ''}
       ${items.map((i, n) => `${n ? '<div class="budget-op">＋</div>' : ''}<div class="budget-box"><div class="budget-label">${esc(i.label)}</div><div><span class="budget-num">${esc(i.value)}</span><span class="budget-unit">${esc(b.unit)}</span></div></div>`).join('')}
     </div>`;
-  const focus = (g.focus || []).map((f, n) => `<div class="focus-card"><div class="focus-no">${n + 1}</div><div class="focus-text">${esc(f.text)}</div></div>`).join('');
+  const focus = (g.focus || []).map(f => `<div class="focus-card"><div class="focus-text">${esc(f.text)}</div></div>`).join('');
   $('topGoals').innerHTML = `
     <h3 class="goal-title">${esc(h.goals)}</h3>
     <div class="goal-grid">${goals}</div>
@@ -2006,7 +1980,23 @@ $('homeEvalGuide').addEventListener('click', () => {
   $('view-home').classList.add('hidden');
   $('view-eval-guide').classList.remove('hidden');
   window.scrollTo({ top: 0 });
+  renderGuideItems();
 });
+// 評価の説明の5（目標評価）と6（現場評価）を、評価項目管理の内容から描く（該当者も表示）
+async function renderGuideItems() {
+  try {
+    const d = await api('listEvalItems', {});
+    const nameOf = {};
+    (d.staff_n2 || []).forEach(u => { nameOf[u.user_id] = u.name; });
+    const who = it => (it.targets || []).map(id => nameOf[id] || id).join('、') || '―';
+    const crit = d.items.filter(it => it.kind === '基準');
+    const field = d.items.filter(it => it.kind === '現場');
+    $('guideCritBody').innerHTML = crit.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(who(it))}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">まだ項目がありません</td></tr>';
+    $('guideFieldBody').innerHTML = field.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">まだ項目がありません</td></tr>';
+  } catch (e) {
+    showMsg($('evalGuideMsg') || $('itemsMsg'), e.message);
+  }
+}
 $('evalGuideBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalCheckBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalSave').addEventListener('click', saveEval);
