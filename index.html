@@ -2055,6 +2055,16 @@ function showItemsPage(page) {
   });
 }
 $('tabQual').addEventListener('click', () => showItemsPage('qual'));
+function renumberQual() {
+  document.querySelectorAll('#itemsQual .item-card').forEach((card, i) => {
+    card.querySelector('[data-f="no"]').value = String(i + 1);
+  });
+}
+function renumberField() {
+  document.querySelectorAll('#itemsField .item-card').forEach((card, i) => {
+    card.querySelector('[data-f="no"]').value = String(i + 1);
+  });
+}
 function renumberCrit() {
   document.querySelectorAll('#itemsCrit .item-card').forEach((card, i) => {
     card.querySelector('[data-f="no"]').value = String(i + 1);
