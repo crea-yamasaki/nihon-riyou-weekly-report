@@ -539,7 +539,7 @@ function saveStaffEval_(me, req) {
     const it = itemMap[k];
     if (!it) return;
     if (kindOfItem_(it) !== want) return;
-    if (!it.is_target) return;
+    if (it.targets.indexOf(String(req.target_user_id)) < 0) return;
     const v = raw[k];
     if (v === '' || v === null || v === undefined) return;
     const n = Number(v);
@@ -559,7 +559,7 @@ function seedRandomEvals_() {
   const rnd = function () { return 1 + Math.floor(Math.random() * 4); };
   let count = 0;
   prog.targets.forEach(function (t) {
-    const mine = items.filter(function (it) { return it.is_target; });
+    const mine = items.filter(function (it) { return it.targets.indexOf(String(t.target_user_id)) >= 0; });
     const qual = mine.filter(function (it) { return kindOfItem_(it) === '定性'; });
     const crit = mine.filter(function (it) { return kindOfItem_(it) === '基準'; });
     const field = mine.filter(function (it) { return kindOfItem_(it) === '現場'; });
@@ -610,7 +610,7 @@ function listEvalResults_(req) {
     const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
     // この従業員に付けられた項目の区分（区分ごとに、評価があるかどうかを見る）
-    const mine = items.filter(function (it) { return it.is_target; });
+    const mine = items.filter(function (it) { return it.targets.indexOf(tid) >= 0; });
     const kinds = { qual: mine.some(function (it) { return kindOfItem_(it) === '定性'; }),
       quant: mine.some(function (it) { return kindOfItem_(it) === '基準'; }),
       field: mine.some(function (it) { return kindOfItem_(it) === '現場'; }) };
@@ -692,7 +692,7 @@ function evalProgress_(period) {
     const managed = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
     // この対象者に付けられた項目（評価項目管理で選んだもの）の区分だけ、評価者を並べる
-    const mine = items.filter(function (it) { return it.is_target; });
+    const mine = items.filter(function (it) { return it.targets.indexOf(tid) >= 0; });
     const hasQual = mine.some(function (it) { return kindOfItem_(it) === '定性'; });
     const hasCrit = mine.some(function (it) { return kindOfItem_(it) === '基準'; });
     const hasField = mine.some(function (it) { return kindOfItem_(it) === '現場'; });

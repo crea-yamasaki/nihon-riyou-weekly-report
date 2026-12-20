@@ -1456,6 +1456,7 @@ async function deleteUser(u) {
 }
 
 // ===== N1：評価項目管理 =====
+let staffN2 = [];
 function itemCardHtml(it = {}, id = '', kind = '定性') {
   const crit = kind === '基準';
   const area = (f, label) => `<div class="field"><label class="lb">${label}</label><textarea data-f="${f}">${esc(it[f] || '')}</textarea></div>`;
@@ -1467,7 +1468,7 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
   return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
     ${head}
-    <div style="margin:-4px 0 10px"><label style="font-size:14px;font-weight:700;cursor:pointer"><input type="checkbox" data-f="is_target" ${it.is_target === false ? '' : 'checked'} style="width:auto;margin-right:6px">評価対象者（幹部）</label></div>
+    <div style="margin:-4px 0 12px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">評価対象者（幹部）</div><div class="job-cell">${staffN2.map(u => `<label><input type="checkbox" data-target value="${esc(u.user_id)}" ${!it.targets || it.targets.includes(u.user_id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('') || '<span class="muted">幹部（N2）がいません</span>'}</div></div>
     <div class="item-levels">
       ${area('l1', '評価1｜大幅改善要')}
       ${area('l2', '評価2｜基準未達')}
@@ -1506,6 +1507,7 @@ async function loadItems() {
   $('itemsField').innerHTML = '';
   try {
     const d = await api('listEvalItems', {}, '評価項目を読み込んでいます');
+    staffN2 = d.staff_n2 || [];
     const kindOf = it => (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
     $('itemsQual').innerHTML = d.items.filter(it => kindOf(it) === '定性').map(it => itemCardHtml(it, it.item_id, '定性')).join('');
     $('itemsCrit').innerHTML = d.items.filter(it => kindOf(it) === '基準').map(it => itemCardHtml(it, it.item_id, '基準')).join('');
@@ -1523,7 +1525,8 @@ async function loadItems() {
 function readItemRows() {
   return [...document.querySelectorAll('#view-items .item-card')].map(card => {
     const o = { item_id: card.dataset.id || '', kind: card.dataset.kind || '定性' };
-    card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
+    card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
+    o.targets = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
     return o;
   });
 }
@@ -1652,7 +1655,7 @@ function evalSectionKind() {
 function renderEvalForm() {
   const kind = evalSectionKind();
   const kindOf = it => (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
-  const items = evalItems.filter(it => kindOf(it) === kind && it.is_target !== false);
+  const items = evalItems.filter(it => kindOf(it) === kind && (it.targets || []).includes(String(evalTargetId)));
   const title = { '定性': '定性評価（10項目）', '基準': '定量評価', '現場': '現場評価' }[kind];
   const head = '<thead><tr><th style="width:60px">No.</th><th>項目</th><th>評価の内容（1〜4）</th><th style="width:110px">評価</th></tr></thead>';
   let body;
