@@ -160,6 +160,20 @@
   .home-group { margin-bottom:34px; }
   .home-h { font-size:15px; font-weight:500; color:var(--sub); margin:0 0 14px; padding-bottom:8px; border-bottom:1px solid var(--soft); letter-spacing:.06em; }
   .home-btns { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .guide { max-width:780px; }
+  .guide p { font-size:14px; line-height:1.8; }
+  .guide-note { color:var(--sub); font-size:13px !important; margin:8px 0 0; }
+  .guide-table { width:100%; border-collapse:collapse; margin-top:4px; }
+  .guide-table th, .guide-table td { padding:10px 10px; border-bottom:1px solid var(--soft); text-align:left; vertical-align:top; font-size:14px; line-height:1.6; }
+  .guide-table th { font-weight:500; color:var(--sub); font-size:13px; }
+  .guide-steps { padding-left:1.4em; font-size:14px; line-height:1.9; margin:6px 0; }
+  .guide-formula { margin:14px 0; padding:14px 16px; border:1px solid var(--soft); background:var(--tint); font-size:14px; line-height:2; }
+  .flow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .flow-box { padding:12px 14px; border:1px solid var(--blue); background:var(--panel); font-size:14px; line-height:1.5; }
+  .flow-box small { display:block; color:var(--sub); font-size:12px; }
+  .flow-result { background:var(--tint); }
+  .flow-total { background:var(--blue); color:var(--panel); font-weight:500; }
+  .flow-arrow { color:var(--sub); font-size:16px; }
   .home-menu .btn, .home-menu .btn.solid { width:100%; padding:22px 0; font-size:18px; background:var(--panel); color:var(--ink); border:2px solid var(--blue); }
 
   /* ログイン */
@@ -267,6 +281,7 @@
         <div class="home-group" id="grpEval">
           <h3 class="home-h">評価</h3>
           <div class="home-btns">
+            <button class="btn" id="homeEvalGuide">評価の説明</button>
             <button class="btn" id="homeEval">評価の確認</button>
             <button class="btn hidden" id="homeEvalInput">評価を記入</button>
           </div>
@@ -385,6 +400,114 @@
       </div>
     </section>
     <!-- 店舗登録（N1） -->
+  <!-- 評価の説明（全員）：評価の流れ・割合・点数の付け方 -->
+  <section id="view-eval-guide" class="hidden">
+    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalGuideBack">ホームへ戻る</button></div>
+    <div class="title"><h2>評価の説明</h2><span class="en">How Evaluation Works</span></div>
+    <div class="guide">
+
+      <h3 class="section-h">1. 評価の流れ</h3>
+      <div class="flow">
+        <div class="flow-box">定性評価<small>10項目</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">評価者ごとの平均<small>管理者・他の幹部・店長</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">割合を掛けて合算<small>40％ ＋ 20％ ＋ 40％</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box flow-result">定性の点数</div>
+      </div>
+      <div class="flow">
+        <div class="flow-box">定量評価<small>部門別 32項目</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">評価者ごとの平均<small>管理者・他の幹部・店長</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">割合を掛けて合算<small>40％ ＋ 20％ ＋ 40％</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box flow-result">定量の点数</div>
+      </div>
+      <div class="flow">
+        <div class="flow-box flow-result">定性の点数</div>
+        <div class="flow-arrow">＋</div>
+        <div class="flow-box flow-result">定量の点数</div>
+        <div class="flow-arrow">＝</div>
+        <div class="flow-box flow-total">総合点</div>
+      </div>
+
+      <h3 class="section-h">2. 評価する人と割合</h3>
+      <table class="guide-table">
+        <thead><tr><th>評価者</th><th>対象</th><th>割合</th></tr></thead>
+        <tbody>
+          <tr><td>管理者（N1）</td><td>管理者</td><td>40％</td></tr>
+          <tr><td>他の幹部（N2）</td><td>他の幹部</td><td>20％</td></tr>
+          <tr><td>店長・現場</td><td>請け負う管理店舗の店長</td><td>40％</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="section-h">3. 点数の付け方</h3>
+      <table class="guide-table">
+        <thead><tr><th>点数</th><th>評価</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>大幅改善要</td></tr>
+          <tr><td>2</td><td>基準未達</td></tr>
+          <tr><td>3</td><td>会社基準（標準）</td></tr>
+          <tr><td>4</td><td>期待以上</td></tr>
+        </tbody>
+      </table>
+      <p class="guide-note">各項目を4段階で評価します。定性10項目は、同じ配点です。</p>
+
+      <h3 class="section-h">4. 計算のしかた</h3>
+      <ol class="guide-steps">
+        <li>評価者が、各項目に1〜4点を付けます。</li>
+        <li>評価者のグループごと（管理者・他の幹部・店長）に、点数の平均を出します。</li>
+        <li>グループの平均に割合（40％・20％・40％）を掛けて、合計します。これが、定性の点数（定量も同じ方法）です。</li>
+        <li>定性の点数と定量の点数を足したものが、総合点です。</li>
+      </ol>
+      <div class="guide-formula">
+        定性の点数 ＝ 管理者の平均 × 40％ ＋ 他の幹部の平均 × 20％ ＋ 店長の平均 × 40％<br>
+        総合点 ＝ 定性の点数 ＋ 定量の点数
+      </div>
+
+      <h3 class="section-h">5. 定性評価（10項目）</h3>
+      <table class="guide-table">
+        <thead><tr><th>No.</th><th>評価項目</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>理念理解</td></tr>
+          <tr><td>2</td><td>理念実践・貢献</td></tr>
+          <tr><td>3</td><td>人間性・誠実性</td></tr>
+          <tr><td>4</td><td>関係構築・協調性</td></tr>
+          <tr><td>5</td><td>現状把握・本質理解</td></tr>
+          <tr><td>6</td><td>判断力</td></tr>
+          <tr><td>7</td><td>発案・企画力</td></tr>
+          <tr><td>8</td><td>計画・実行・責任遂行力</td></tr>
+          <tr><td>9</td><td>向上心・自己成長・自己改善力</td></tr>
+          <tr><td>10</td><td>奉仕・人材育成力</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="section-h">6. 定量評価（部門別・各4項目）</h3>
+      <table class="guide-table">
+        <thead><tr><th>部門</th><th>評価項目</th></tr></thead>
+        <tbody>
+          <tr><td>広報・求人</td><td>集客広報、求人広報、認知度・ブランド価値、広告・サイト効果検証</td></tr>
+          <tr><td>人事</td><td>採用、定着、人材発掘、適正配置</td></tr>
+          <tr><td>シフト</td><td>人員過不足把握、店舗間調整、営業・売上への影響分析と提言、先を見据えた人員準備・提言</td></tr>
+          <tr><td>店舗運営設計</td><td>数値分析、マニュアル・業務基準整備、品質向上・効率化、新施策企画・全店展開</td></tr>
+          <tr><td>店舗運営管理</td><td>巡回・現状把握、店長連携・情報共有、問題対応・解決、改善確認・未然防止</td></tr>
+          <tr><td>技術管理</td><td>技術水準統一、技術向上、教育体制・店長支援、技術品質と顧客満足</td></tr>
+          <tr><td>社内活動・イベント・サークル</td><td>企画・運営管理、参加・交流の促進、活動の充実・改善、活動成果・組織への貢献</td></tr>
+          <tr><td>総務・経理</td><td>書類・契約・手続管理、経理処理・精算管理、経費・収支管理、業務基盤・改善管理</td></tr>
+        </tbody>
+      </table>
+      <p class="guide-note">定量評価は、半年ごとに成果と取り組みを確認します。数値の定義は「数値指標・定義書」で照合します。</p>
+
+      <h3 class="section-h">7. 注意</h3>
+      <ul class="guide-steps">
+        <li>自己評価は、総合点に入れません。本人と周りの見方の違いを、面談で確認するための参考にします。</li>
+        <li>No.33（店長・役員共通の新設案）は試行中のため、総合点に含めません。</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- 評価の確認（N1）：評価期間・進捗・総合点 -->
   <section id="view-eval-check" class="hidden">
     <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalCheckBack">ホームへ戻る</button></div>
@@ -607,6 +730,7 @@ function showHome() {
   $('view-stores').classList.add('hidden');
   $('view-eval-input').classList.add('hidden');
   $('view-eval-check').classList.add('hidden');
+  $('view-eval-guide').classList.add('hidden');
   $('homeEvalInput').classList.toggle('hidden', !menus.includes('eval_input'));
   // ボタンが1つも見えない見出しは、見出しごと隠す
   ['grpWeekly', 'grpEval', 'grpManage'].forEach(id => {
@@ -1576,6 +1700,13 @@ $('homeEvalInput').addEventListener('click', async () => {
 });
 $('evalInputBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('homeEval').addEventListener('click', () => { if (canLeave()) showEvalCheck(); });
+$('homeEvalGuide').addEventListener('click', () => {
+  setCrumbs(['ホーム', '評価の説明']);
+  $('view-home').classList.add('hidden');
+  $('view-eval-guide').classList.remove('hidden');
+  window.scrollTo({ top: 0 });
+});
+$('evalGuideBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalCheckBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalSave').addEventListener('click', saveEval);
 $('evalTarget').addEventListener('change', async () => {
