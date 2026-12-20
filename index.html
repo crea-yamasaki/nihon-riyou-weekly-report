@@ -1758,19 +1758,30 @@ async function showEvalCheck() {
 const EVAL_GROUP_LABEL = { rep: '管理者', peer: '幹部', quant: '記入者', store: '店長', self: '本人（参考）' };
 // 進捗を表で表示：行＝従業員、列＝評価者、マス＝済／未
 function renderEvalMatrix(targets) {
-  // 幹部ごとに、定性・目標・現場の区分で、評価者ごとの済／未を並べる
+  // 横に幹部、縦に「進捗・定性・目標・現場」を並べる。各マスに評価者の済／未
   const mark = x => x.done ? '<span class="pg-done" style="font-weight:700">済</span>' : '<span class="pg-todo" style="font-weight:700">未</span>';
   const cell = list => list.length
     ? list.map(x => `<div style="white-space:nowrap;margin:2px 0">${esc(x.name)}（${x.label}）　${mark(x)}</div>`).join('')
     : '<span class="muted">—</span>';
-  $('evalProgressHead').innerHTML = '<tr><th style="width:16%">幹部</th><th style="width:9%">進捗</th><th>定性（管理者・幹部・本人）</th><th>目標（記入者）</th><th>現場（店長）</th></tr>';
-  $('evalProgressBody').innerHTML = targets.map(t => {
-    const label = { rep: '管理者', peer: '幹部', quant: '記入者', store: '店長', self: '本人・参考' };
-    const qual = ['rep', 'peer', 'self'].flatMap(g => (t[g] || []).map(x => Object.assign({}, x, { label: label[g] })));
-    const quant = (t.quant || []).map(x => Object.assign({}, x, { label: label.quant }));
-    const store = (t.store || []).map(x => Object.assign({}, x, { label: label.store }));
-    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td><td style="text-align:center"><b>${t.done}/${t.total}</b></td><td>${cell(qual)}</td><td>${cell(quant)}</td><td>${cell(store)}</td></tr>`;
-  }).join('') || '<tr><td colspan="5" class="muted">幹部が登録されていません</td></tr>';
+  const label = { rep: '管理者', peer: '幹部', quant: '記入者', store: '店長', self: '本人・参考' };
+  const parts = targets.map(t => ({
+    t,
+    qual: ['rep', 'peer', 'self'].flatMap(g => (t[g] || []).map(x => Object.assign({}, x, { label: label[g] }))),
+    quant: (t.quant || []).map(x => Object.assign({}, x, { label: label.quant })),
+    store: (t.store || []).map(x => Object.assign({}, x, { label: label.store }))
+  }));
+  if (!targets.length) {
+    $('evalProgressHead').innerHTML = '';
+    $('evalProgressBody').innerHTML = '<tr><td class="muted">幹部が登録されていません</td></tr>';
+    return;
+  }
+  $('evalProgressHead').innerHTML = '<tr><th style="width:14%">区分</th>' + parts.map(p => `<th>${esc(p.t.name)}（${esc(p.t.target_user_id)}）</th>`).join('') + '</tr>';
+  const row = (title, f) => `<tr><th style="text-align:left;vertical-align:top">${title}</th>${parts.map(p => `<td style="vertical-align:top">${f(p)}</td>`).join('')}</tr>`;
+  $('evalProgressBody').innerHTML =
+    row('進捗', p => `<b>${p.t.done}/${p.t.total}</b>`) +
+    row('定性（管理者・幹部・本人）', p => cell(p.qual)) +
+    row('目標（記入者）', p => cell(p.quant)) +
+    row('現場（店長）', p => cell(p.store));
 }
 // 該当者の評価レポート（印刷画面で「PDFとして保存」を選ぶとPDFになります）
 let lastEvalRows = [];
