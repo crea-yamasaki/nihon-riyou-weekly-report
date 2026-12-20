@@ -359,6 +359,11 @@ function ensureSheet_(name) {
 function evalTargetsFor_(me) {
   const n2 = sheetRows_('users').filter(function (u) { return u.role === 'N2' && isActive_(u); });
   if (me.role === 'N1') return n2;
+  // 従業員（N2）：自己評価は全員できる。他の幹部（N2）の評価は、評価を記入の権限がある人だけ
+  if (me.role === 'N2') {
+    const canPeer = parseMenus_(me.menus, me.role).indexOf('eval_input') >= 0;
+    return canPeer ? n2 : n2.filter(function (u) { return String(u.user_id) === String(me.user_id); });
+  }
   if (me.role !== 'N3') return [];
   const store = txt_(me.store_name);
   if (!store) return [];
@@ -500,7 +505,7 @@ function seedRandomEvals_() {
     const depts = parseJobs_(target ? target.job_types : '').map(function (j) { return JOB_TO_DEPT_[j]; }).filter(Boolean);
     const cs = crit.filter(function (it) { return depts.indexOf(it.group) >= 0; });
     const critSelected = cs.map(function (it) { return it.item_id; });
-    t.rep.concat(t.peer, t.store).forEach(function (ev) {
+    t.rep.concat(t.peer, t.store, t.self).forEach(function (ev) {
       const sc = {};
       qual.concat(cs).forEach(function (it) { sc[it.item_id] = rnd(); });
       upsertStaffEval_(ev.evaluator_id, t.target_user_id, period, sc, critSelected);
@@ -532,13 +537,14 @@ function listEvalResults_(req) {
     const tid = String(t.user_id);
     const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
-    const groups = { rep: [], peer: [], store: [] };
+    const groups = { rep: [], peer: [], store: [], self: [] };
     const details = [];
     evals.filter(function (e) { return String(e.target_user_id) === tid; }).forEach(function (e) {
       const ev = byId[String(e.evaluator_id)];
       if (!ev) return;
       let group = null;
-      if (ev.role === 'N1') group = 'rep';
+      if (String(ev.user_id) === tid) group = 'self';
+      else if (ev.role === 'N1') group = 'rep';
       else if (ev.role === 'N2' && String(ev.user_id) !== tid) group = 'peer';
       else if (ev.role === 'N3' && myStores.indexOf(txt_(ev.store_name)) >= 0) group = 'store';
       if (!group) return;
@@ -555,15 +561,15 @@ function listEvalResults_(req) {
       const arr = groups[k];
       return { avg: arr.length ? arr.reduce(function (a, b) { return a + b; }, 0) / arr.length : null, count: arr.length };
     };
-    const rep = stat('rep'), peer = stat('peer'), store = stat('store');
+    const rep = stat('rep'), peer = stat('peer'), store = stat('store'), self = stat('self');
     const avail = [['rep', rep], ['peer', peer], ['store', store]].filter(function (x) { return x[1].avg !== null; });
     const wsum = avail.reduce(function (a, x) { return a + EVAL_WEIGHTS_[x[0]]; }, 0);
     const total = wsum ? avail.reduce(function (a, x) { return a + EVAL_WEIGHTS_[x[0]] * x[1].avg; }, 0) / wsum : null;
     return {
       user_id: tid, name: txt_(t.name), stores: myStores,
-      rep: rep, peer: peer, store: store,
+      rep: rep, peer: peer, store: store, self: self,
       details: details.slice().sort(function (a, b) {
-        const o = { rep: 0, peer: 1, store: 2 };
+        const o = { rep: 0, peer: 1, store: 2, self: 3 };
         return o[a.group] - o[b.group];
       }),
       total: total, total100: total === null ? null : total / 4 * 100,
@@ -597,10 +603,11 @@ function evalProgress_(period) {
     const rep = pick(n1s, tid, 'rep');
     const peer = pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer');
     const store = pick(n3s.filter(function (x) { return managed.indexOf(txt_(x.store_name)) >= 0; }), tid, 'store');
-    const all = rep.concat(peer, store);
+    const self = pick([t], tid, 'self');
+    const all = rep.concat(peer, store, self);
     return {
       target_user_id: tid, name: txt_(t.name), stores: managed,
-      rep: rep, peer: peer, store: store,
+      rep: rep, peer: peer, store: store, self: self,
       done: all.filter(function (x) { return x.done; }).length, total: all.length
     };
   });

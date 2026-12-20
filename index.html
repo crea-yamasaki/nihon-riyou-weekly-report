@@ -440,6 +440,7 @@
           <tr><td>管理者（N1）</td><td>管理者</td><td>40％</td></tr>
           <tr><td>他の幹部（N2）</td><td>他の幹部</td><td>20％</td></tr>
           <tr><td>店長・現場</td><td>請け負う管理店舗の店長</td><td>40％</td></tr>
+          <tr><td>本人（参考）</td><td>本人（自己評価）</td><td>総合点には含めない</td></tr>
         </tbody>
       </table>
 
@@ -503,6 +504,7 @@
       <h3 class="section-h">7. 注意</h3>
       <ul class="guide-steps">
         <li>自己評価は、総合点に入れません。本人と周りの見方の違いを、面談で確認するための参考にします。</li>
+        <li>自己評価も、評価の進捗に含みます。評価期間を終了するには、自己評価を含めて全員分の評価が必要です。</li>
         <li>No.33（店長・役員共通の新設案）は試行中のため、総合点に含めません。</li>
       </ul>
     </div>
@@ -529,7 +531,7 @@
     </div>
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
     <p class="muted" style="font-size:13px">評価者の区分ごとに平均し、代表（N1）40％・他の幹部（N2）20％・店長・現場（担当店舗の店長）40％で合算しています。4点満点です。</p>
-    <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>代表 40％</th><th>他の幹部 20％</th><th>店長・現場 40％</th><th>総合点</th><th>100点換算</th><th>計算根拠</th></tr></thead>
+    <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>代表 40％</th><th>他の幹部 20％</th><th>店長・現場 40％</th><th>本人（参考）</th><th>総合点</th><th>100点換算</th><th>計算根拠</th></tr></thead>
       <tbody id="evalCheckBody"></tbody></table></div>
     <h3 class="section-h">計算の根拠（誰がどんな評価をしたか）</h3>
     <div style="overflow-x:auto"><table><thead><tr><th>従業員（N2）</th><th>区分</th><th>評価者</th><th>評価項目数</th><th>評価者の平均点</th></tr></thead>
@@ -731,7 +733,7 @@ function showHome() {
   $('view-eval-input').classList.add('hidden');
   $('view-eval-check').classList.add('hidden');
   $('view-eval-guide').classList.add('hidden');
-  $('homeEvalInput').classList.toggle('hidden', !menus.includes('eval_input'));
+  $('homeEvalInput').classList.toggle('hidden', !(menus.includes('eval_input') || me.role === 'N2'));
   // ボタンが1つも見えない見出しは、見出しごと隠す
   ['grpWeekly', 'grpEval', 'grpManage'].forEach(id => {
     const g = $(id);
@@ -1439,7 +1441,7 @@ function applyEvalScores(scores) {
 async function loadEvalTargets() {
   evalTargets = await api('listEvalTargets', {}, '評価対象者を読み込んでいます');
   if (!evalTargets.length) showMsg($('evalInputMsg'), '評価対象者がいません（店舗管理者が店舗登録で設定されていません）');
-  $('evalTarget').innerHTML = '<option value="">選択してください</option>' + evalTargets.map(u => `<option value="${esc(u.user_id)}">${esc(u.name)}（${esc(u.user_id)}）</option>`).join('');
+  $('evalTarget').innerHTML = '<option value="">選択してください</option>' + evalTargets.map(u => `<option value="${esc(u.user_id)}">${esc(u.name)}（${esc(u.user_id)}）${u.user_id === me.user_id ? '　※自己評価' : ''}</option>`).join('');
   $('evalTarget').value = evalTargetId;
 }
 async function loadEvalFor(userId) {
@@ -1483,7 +1485,7 @@ async function showEvalCheck() {
   window.scrollTo({ top: 0 });
   await loadEvalCheck(null);
 }
-const EVAL_GROUP_LABEL = { rep: '代表（N1）', peer: '他の幹部（N2）', store: '店長・現場' };
+const EVAL_GROUP_LABEL = { rep: '代表（N1）', peer: '他の幹部（N2）', store: '店長・現場', self: '本人（参考）' };
 const EVAL_WEIGHT_PCT = { rep: 40, peer: 20, store: 40 };
 // 進捗を表で表示：行＝従業員（N2）、列＝評価者、マス＝済／未
 function renderEvalMatrix(targets) {
@@ -1500,7 +1502,7 @@ function renderEvalMatrix(targets) {
     const n = cols.filter(c => c.group === g).length;
     return n ? `<th colspan="${n}" style="text-align:center">${EVAL_GROUP_LABEL[g]}</th>` : '';
   }).join('');
-  $('evalProgressHead').innerHTML = `<tr><th rowspan="2">従業員（N2）</th>${groupHead}<th rowspan="2">進捗</th></tr>
+  $('evalProgressHead').innerHTML = `<tr><th rowspan="2">従業員（N2）</th>${groupHead}<th rowspan="2">本人（参考）</th><th rowspan="2">進捗</th></tr>
     <tr>${cols.map(c => `<th style="font-size:12px;white-space:nowrap">${esc(c.name)}</th>`).join('')}</tr>`;
   $('evalProgressBody').innerHTML = targets.map(t => {
     const all = [...t.rep, ...t.peer, ...t.store];
@@ -1509,8 +1511,11 @@ function renderEvalMatrix(targets) {
       if (!e) return '<td class="muted" style="text-align:center">—</td>';
       return e.done ? '<td style="text-align:center" class="pg-done">済</td>' : '<td style="text-align:center" class="pg-todo">未</td>';
     }).join('');
-    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td>${cells}<td><b>${t.done}/${t.total}</b></td></tr>`;
-  }).join('') || `<tr><td colspan="${cols.length + 2}" class="muted">従業員（N2）が登録されていません</td></tr>`;
+    const sv = (t.self || [])[0];
+    const selfCell = !sv ? '<td class="muted" style="text-align:center">—</td>'
+      : (sv.done ? '<td style="text-align:center" class="pg-done">済</td>' : '<td style="text-align:center" class="pg-todo">未</td>');
+    return `<tr><td>${esc(t.name)}（${esc(t.target_user_id)}）</td>${cells}${selfCell}<td><b>${t.done}/${t.total}</b></td></tr>`;
+  }).join('') || `<tr><td colspan="${cols.length + 3}" class="muted">従業員（N2）が登録されていません</td></tr>`;
 }
 // 該当者の評価レポート（印刷画面で「PDFとして保存」を選ぶとPDFになります）
 let lastEvalRows = [];
@@ -1525,7 +1530,7 @@ async function printEvalReport(tid) {
   det.forEach(d => Object.keys(d.scores || {}).forEach(k => ids.add(k)));
   const items = [...ids].map(id => byId[id] || { item_id: id, kind: '', no: '', name: id, group: '' })
     .sort((a, b) => (a.kind === '基準') - (b.kind === '基準') || String(a.group).localeCompare(String(b.group)) || (Number(a.no) || 0) - (Number(b.no) || 0));
-  const groupHead = ['rep', 'peer', 'store'].map(g => {
+  const groupHead = ['rep', 'peer', 'store', 'self'].map(g => {
     const n = det.filter(d => d.group === g).length;
     return n ? `<th colspan="${n}">${EVAL_GROUP_LABEL[g]}</th>` : '';
   }).join('');
@@ -1535,10 +1540,10 @@ async function printEvalReport(tid) {
     ${det.map(d => `<td>${d.scores && d.scores[it.item_id] ? d.scores[it.item_id] : '—'}</td>`).join('')}
   </tr>`).join('');
   const avgRow = `<tr><td colspan="4"><b>評価者の平均点</b></td>${det.map(d => `<td><b>${d.avg.toFixed(2)}</b></td>`).join('')}</tr>`;
-  const gRows = ['rep', 'peer', 'store'].map(g => {
+  const gRows = ['rep', 'peer', 'store', 'self'].map(g => {
     const x = r[g];
     const w = EVAL_WEIGHT_PCT[g];
-    return `<tr><td>${EVAL_GROUP_LABEL[g]}</td><td>${x.count}名</td><td>${x.avg === null ? '未評価' : x.avg.toFixed(2)}</td><td>${w}%</td><td>${x.avg === null ? '—' : (x.avg * w / 100).toFixed(3)}</td></tr>`;
+    return `<tr><td>${EVAL_GROUP_LABEL[g]}</td><td>${x.count}名</td><td>${x.avg === null ? '未評価' : x.avg.toFixed(2)}</td><td>${w === undefined ? '対象外（参考）' : w + '%'}</td><td>${x.avg === null || w === undefined ? '—' : (x.avg * w / 100).toFixed(3)}</td></tr>`;
   }).join('');
   const today = new Date().toLocaleDateString('ja-JP');
   $('evalPdfArea').innerHTML = `
@@ -1612,11 +1617,11 @@ async function loadEvalCheck(past) {
     const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} <span class="muted">（${g.count}名）</span>`;
     $('evalCheckBody').innerHTML = rows.map(r => `<tr>
       <td>${esc(r.name)}（${esc(r.user_id)}）</td>
-      <td>${cell(r.rep)}</td><td>${cell(r.peer)}</td><td>${cell(r.store)}</td>
+      <td>${cell(r.rep)}</td><td>${cell(r.peer)}</td><td>${cell(r.store)}</td><td>${cell(r.self)}</td>
       <td><b>${r.total === null ? '―' : r.total.toFixed(2) + ' / 4'}</b>${r.partial ? '<div class="muted" style="font-size:12px">未評価の区分を除いて計算</div>' : ''}</td>
       <td>${r.total100 === null ? '―' : r.total100.toFixed(1)}</td>
       <td style="font-size:13px">${evalFormula(r)}</td>
-    </tr>`).join('') || '<tr><td colspan="7" class="muted">従業員（N2）が登録されていません</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="8" class="muted">従業員（N2）が登録されていません</td></tr>';
     const detailRows = rows.flatMap(r => (r.details || []).map(d => `<tr>
       <td>${esc(r.name)}（${esc(r.user_id)}）</td><td>${EVAL_GROUP_LABEL[d.group]}</td>
       <td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${d.items}</td><td>${d.avg.toFixed(2)}</td></tr>`));
