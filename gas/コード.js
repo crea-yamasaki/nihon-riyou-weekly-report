@@ -1,7 +1,8 @@
 const SHEET_DEFS = {
   users: ['user_id', 'name', 'role', 'password_hash', 'salt', 'is_active', 'created_at', 'updated_at', 'job_types', 'menus', 'store_name', 'password_view'],
   weekly_reports: ['report_id', 'user_id', 'week_start', 'actual', 'plan', 'issues', 'reflection', 'status', 'submitted_at', 'updated_at',
-    'next_goal', 'decision_needed', 'review_result', 'review_reason', 'review_improvement', 'review_learning'],
+    'next_goal', 'decision_needed', 'review_result', 'review_reason', 'review_improvement', 'review_learning',
+    'daily', 'progress', 'next_week', 'current_work'],
   evaluations: ['evaluation_id', 'report_id', 'evaluator_id', 'score', 'comment', 'evaluated_at'],
   sessions: ['token', 'user_id', 'created_at', 'expires_at'],
   admin_replies: ['reply_id', 'user_id', 'week_start', 'reply', 'promise', 'replied_by', 'updated_at'],
@@ -146,17 +147,12 @@ function saveMyReport_(me, req) {
   if (existing && existing.status === '評価済') throw new Error('already_evaluated');
   const now = new Date();
   const submit = !!req.submit;
+  // 週報の項目（添付の週報と同じ並び）。旧項目の列は書き換えず、古い週報の内容をそのまま残す
   const fields = {
-    actual: txt_(req.actual),
-    plan: txt_(req.plan),
-    issues: txt_(req.issues),
-    reflection: txt_(req.reflection),
-    next_goal: txt_(req.next_goal),
-    decision_needed: txt_(req.decision_needed),
-    review_result: txt_(req.review_result),
-    review_reason: txt_(req.review_reason),
-    review_improvement: txt_(req.review_improvement),
-    review_learning: txt_(req.review_learning)
+    daily: txt_(req.daily),
+    progress: txt_(req.progress),
+    next_week: txt_(req.next_week),
+    current_work: txt_(req.current_work)
   };
   if (existing) {
     const changes = Object.assign({}, fields, { status: submit ? '提出済' : '下書き', updated_at: now });
@@ -750,7 +746,8 @@ function normJobs_(v) {
 function serializeReport_(r) {
   return {
     report_id: String(r.report_id), user_id: String(r.user_id), week_start: fmtDate_(r.week_start),
-    actual: r.actual, plan: r.plan, issues: r.issues, reflection: r.reflection,
+    daily: txt_(r.daily), progress: txt_(r.progress), next_week: txt_(r.next_week), current_work: txt_(r.current_work),
+    actual: txt_(r.actual), plan: txt_(r.plan), issues: txt_(r.issues), reflection: txt_(r.reflection),
     next_goal: txt_(r.next_goal), decision_needed: txt_(r.decision_needed),
     review_result: txt_(r.review_result), review_reason: txt_(r.review_reason),
     review_improvement: txt_(r.review_improvement), review_learning: txt_(r.review_learning),
