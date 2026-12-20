@@ -277,6 +277,7 @@
     </a>
     <div>
       <span class="who" id="whoami"></span>
+      <button class="btn sm" id="pwChangeBtn" style="margin-left:14px">パスワード変更</button>
       <button class="link" id="logoutBtn">ログアウト</button>
     </div>
   </header>
@@ -1094,7 +1095,7 @@ function openModal(mode, target) {
   modalMode = mode;
   modalTarget = target || null;
   $('modalMsg').innerHTML = '';
-  $('modalTitle').textContent = { create: '新規アカウント', edit: 'アカウント編集', reset: 'パスワード再設定' }[mode];
+  $('modalTitle').textContent = { create: '新規アカウント', edit: 'アカウント編集', reset: 'パスワード再設定', selfpw: 'パスワード変更' }[mode];
   const body = $('modalBody');
 
   if (mode === 'create') {
@@ -1122,8 +1123,17 @@ function openModal(mode, target) {
   } else if (mode === 'reset') {
     body.innerHTML = `
       <div class="field"><label class="lb">${esc(target.user_id)}（${esc(target.name)}）</label></div>
+      <div class="field"><label class="lb">ユーザーが最後に設定したパスワード</label><div id="curPwView" class="muted" style="font-family:monospace;font-size:15px;color:var(--ink)">読み込み中…</div></div>
       <div class="field"><label class="lb" for="f_password">新しいパスワード（4文字以上）</label><input id="f_password" type="password"></div>
       <p class="muted">再設定すると、このユーザーの既存のログインは無効になります。</p>`;
+    api('getUserPassword', { user_id: target.user_id }, 'パスワードを確認しています').then(r => {
+      if (!modalTarget || modalTarget.user_id !== r.user_id) return;
+      $('curPwView').textContent = r.password || '（記録なし。再設定すると表示されます）';
+    }).catch(e => { if (modalTarget && modalTarget.user_id === target.user_id) $('curPwView').textContent = e.message; });
+  } else if (mode === 'selfpw') {
+    body.innerHTML = `
+      <div class="field"><label class="lb" for="f_cur_pw">現在のパスワード</label><input id="f_cur_pw" type="password"></div>
+      <div class="field"><label class="lb" for="f_password">新しいパスワード（4文字以上）</label><input id="f_password" type="password"></div>`;
   }
   $('modal').classList.remove('hidden');
 }
@@ -1154,6 +1164,11 @@ async function saveModal() {
       }
     } else if (modalMode === 'reset') {
       await api('resetPassword', { user_id: modalTarget.user_id, password: val('f_password') }, '再設定しています');
+    } else if (modalMode === 'selfpw') {
+      await api('changeOwnPassword', { current_password: val('f_cur_pw'), password: val('f_password') }, '変更しています');
+      closeModal();
+      window.alert('パスワードを変更しました。');
+      return;
     }
     closeModal();
     showMsg($('accountsMsg'), '保存しました', true);
@@ -1814,6 +1829,7 @@ $('newUserBtn').addEventListener('click', () => openModal('create'));
 $('saveAllUsers').addEventListener('click', e => saveAllUsers(e.currentTarget));
 $('modalCancel').addEventListener('click', closeModal);
 $('modalSave').addEventListener('click', saveModal);
+$('pwChangeBtn').addEventListener('click', () => openModal('selfpw', me));
 
 $('reportsBody').addEventListener('click', e => {
   const i = e.target.dataset.view;

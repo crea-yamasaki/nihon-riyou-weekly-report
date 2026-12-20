@@ -1,5 +1,5 @@
 const SHEET_DEFS = {
-  users: ['user_id', 'name', 'role', 'password_hash', 'salt', 'is_active', 'created_at', 'updated_at', 'job_types', 'menus', 'store_name'],
+  users: ['user_id', 'name', 'role', 'password_hash', 'salt', 'is_active', 'created_at', 'updated_at', 'job_types', 'menus', 'store_name', 'password_view'],
   weekly_reports: ['report_id', 'user_id', 'week_start', 'actual', 'plan', 'issues', 'reflection', 'status', 'submitted_at', 'updated_at',
     'next_goal', 'decision_needed', 'review_result', 'review_reason', 'review_improvement', 'review_learning'],
   evaluations: ['evaluation_id', 'report_id', 'evaluator_id', 'score', 'comment', 'evaluated_at'],
@@ -72,6 +72,8 @@ function route_(req) {
   if (act === 'getEvalPeriod') return evalPeriodInfo_();
   // 評価項目は閲覧のみ（評価を記入の画面で全ユーザーが使う）。保存はN1のみ
   if (act === 'listEvalItems') return listEvalItems_();
+  // 自分のパスワード変更（全員）
+  if (act === 'changeOwnPassword') return changeOwnPassword_(me, req);
   // ここから下はN1（管理者）専用
   if (me.role !== 'N1') throw new Error('forbidden');
   switch (act) {
@@ -80,6 +82,7 @@ function route_(req) {
     case 'updateUser': return updateUser_(req, me);
     case 'resetPassword': return resetPassword_(req);
     case 'deleteUser': return deleteUser_(req, me);
+    case 'getUserPassword': return getUserPassword_(req);
     case 'listEvalItems': return listEvalItems_();
     case 'saveEvalItems': return saveEvalItems_(req);
     case 'listWeeklyReports': return listReports_(req.week_start);
@@ -251,11 +254,29 @@ function resetPassword_(req) {
   if (!u) throw new Error('not_found');
   if (String(req.password || '').length < 4) throw new Error('password_too_short');
   const salt = 's_' + Utilities.getUuid();
-  updateRow_('users', u._row, { salt: salt, password_hash: hashPassword_(salt, req.password), updated_at: new Date() });
+  updateRow_('users', u._row, { salt: salt, password_hash: hashPassword_(salt, req.password), password_view: String(req.password), updated_at: new Date() });
   sheetRows_('sessions').forEach(function (s) {
     if (String(s.user_id) === String(u.user_id)) updateRow_('sessions', s._row, { expires_at: new Date(0) });
   });
   return { reset: true };
+}
+
+// 自分のパスワードを変更する（現在のパスワードの確認が必要）
+function changeOwnPassword_(me, req) {
+  const u = findUser_(me.user_id);
+  if (!u || !isActive_(u)) throw new Error('unauthorized');
+  if (hashPassword_(u.salt, String(req.current_password || '')) !== u.password_hash) throw new Error('wrong_current_password');
+  if (String(req.password || '').length < 4) throw new Error('password_too_short');
+  const salt = 's_' + Utilities.getUuid();
+  updateRow_('users', u._row, { salt: salt, password_hash: hashPassword_(salt, req.password), password_view: String(req.password), updated_at: new Date() });
+  return { changed: true };
+}
+
+// 管理者が、ユーザーが最後に設定したパスワードを見る（パスワード再設定の画面で表示）
+function getUserPassword_(req) {
+  const u = findUser_(req.user_id);
+  if (!u) throw new Error('not_found');
+  return { user_id: String(u.user_id), password: txt_(u.password_view) };
 }
 
 // アカウントを完全に削除する（users の行を消す。週報・回答は残すが、ユーザー情報は残らない）
@@ -648,7 +669,8 @@ function createUserRaw_(u) {
     updated_at: now,
     job_types: normJobs_(u.job_types).join(','),
     menus: menusToCell_(u.menus === undefined ? defaultMenus_(u.role) : u.menus),
-    store_name: txt_(u.store_name)
+    store_name: txt_(u.store_name),
+    password_view: String(u.password)
   });
 }
 
