@@ -68,7 +68,14 @@ function route_(req) {
   if (act === 'saveMyReport') return saveMyReport_(me, req);
   if (act === 'listMyReports') return listMyReports_(me);
   // 評価を記入：対象者の一覧・評価（N1は全N2、N3は自分の店舗の店舗管理者）
-  if (act === 'listEvalTargets') return evalTargetsFor_(me).map(publicUser_);
+  if (act === 'listEvalTargets') {
+    const map = critTargetsMap_();
+    return evalTargetsFor_(me).map(function (u) {
+      const p = publicUser_(u);
+      p.crit_depts = critDeptsOf_(map, u.user_id);
+      return p;
+    });
+  }
   if (act === 'getStaffEval') return getStaffEval_(me, req);
   if (act === 'saveStaffEval') return saveStaffEval_(me, req);
   if (act === 'getEvalPeriod') return evalPeriodInfo_();
@@ -231,7 +238,6 @@ function updateUser_(req, me) {
     if (self) throw new Error('cannot_disable_self');
     changes.is_active = !!req.is_active;
   }
-  if (req.job_types !== undefined) changes.job_types = normJobs_(req.job_types).join(',');
   if (req.store_name !== undefined) changes.store_name = txt_(req.store_name).trim();
   if (req.menus !== undefined) {
     const reqMenus = Array.isArray(req.menus) ? req.menus.filter(k => MENU_KEYS_.indexOf(k) >= 0) : [];
@@ -431,6 +437,40 @@ const JOB_TO_DEPT_ = {
   '店舗運営管理': '店舗運営管理', '技術管理': '技術管理', '社内活動': '社内活動・イベント・サークル', '総務': '総務・経理'
 };
 
+// 定量評価の部門ごとの対象者（部門名 → 対象者IDの配列）
+// 未設定のときは、従来の職種（job_types）から作る
+const CRIT_TARGETS_KEY_ = 'crit_targets';
+function critTargetsMap_() {
+  const row = siteRow_(CRIT_TARGETS_KEY_);
+  if (row && txt_(row.value)) {
+    try { return JSON.parse(txt_(row.value)) || {}; } catch (e) { /* 初期値へ */ }
+  }
+  const m = {};
+  sheetRows_('users').forEach(function (u) {
+    if (u.role !== 'N2') return;
+    parseJobs_(u.job_types).forEach(function (j) {
+      const d = JOB_TO_DEPT_[j];
+      if (!d) return;
+      (m[d] = m[d] || []).push(String(u.user_id));
+    });
+  });
+  return m;
+}
+function critDeptsOf_(map, userId) {
+  return Object.keys(map).filter(function (d) { return (map[d] || []).indexOf(String(userId)) >= 0; });
+}
+function saveCritTargets_(m) {
+  const clean = {};
+  Object.keys(m || {}).forEach(function (d) {
+    const ids = Array.isArray(m[d]) ? m[d] : [];
+    clean[String(d)] = ids.map(String).filter(function (x) { return x !== ''; });
+  });
+  const obj = { key: CRIT_TARGETS_KEY_, value: JSON.stringify(clean), updated_at: nowStr_(), updated_by: '' };
+  const row = siteRow_(CRIT_TARGETS_KEY_);
+  if (row) updateRow_('site_settings', row._row, obj);
+  else appendRow_('site_settings', obj);
+}
+
 // ===== 評価期間（半期：2026下期・2027上期など） =====
 function periodRows_() { ensureSheet_('eval_periods'); return sheetRows_('eval_periods'); }
 function openPeriod_() {
@@ -552,11 +592,12 @@ function seedRandomEvals_() {
   const qual = items.filter(function (it) { return kindOf(it) === '定性'; });
   const field = items.filter(function (it) { return kindOf(it) === '現場'; });
   const crit = items.filter(function (it) { return kindOf(it) === '基準'; });
+  const critMap = critTargetsMap_();
   const rnd = function () { return 1 + Math.floor(Math.random() * 4); };
   let count = 0;
   prog.targets.forEach(function (t) {
     const target = findUser_(t.target_user_id);
-    const depts = parseJobs_(target ? target.job_types : '').map(function (j) { return JOB_TO_DEPT_[j]; }).filter(Boolean);
+    const depts = critDeptsOf_(critMap, t.target_user_id);
     const cs = crit.filter(function (it) { return depts.indexOf(it.group) >= 0; });
     const critSelected = cs.map(function (it) { return it.item_id; });
     const plan = [
@@ -672,6 +713,7 @@ function evalProgress_(period) {
   const kindOf = function (it) { return (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性'; };
   const hasField = items.some(function (it) { return kindOf(it) === '現場'; });
   const critGroups = items.filter(function (it) { return kindOf(it) === '基準'; }).map(function (it) { return it.group; });
+  const critMap = critTargetsMap_();
   const done = {};
   sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; }).forEach(function (e) {
     if (Object.keys(scoresOf_(e.scores)).length) done[String(e.target_user_id) + '|' + String(e.evaluator_id)] = true;
@@ -685,7 +727,7 @@ function evalProgress_(period) {
     const tid = String(t.user_id);
     const managed = stores.filter(function (s) { return String(s.admin_name) === tid; })
       .map(function (s) { return txt_(s.store_name); }).filter(function (n) { return n !== ''; });
-    const depts = parseJobs_(t.job_types).map(function (j) { return JOB_TO_DEPT_[j]; }).filter(Boolean);
+    const depts = critDeptsOf_(critMap, tid);
     const hasCrit = depts.some(function (d) { return critGroups.indexOf(d) >= 0; });
     const rep = pick(n1s, tid, 'rep');
     const peer = pick(n2s.filter(function (x) { return String(x.user_id) !== tid; }), tid, 'peer');
@@ -734,7 +776,7 @@ function createUserRaw_(u) {
     is_active: true,
     created_at: now,
     updated_at: now,
-    job_types: normJobs_(u.job_types).join(','),
+    job_types: '',
     menus: menusToCell_(u.menus === undefined ? defaultMenus_(u.role) : u.menus),
     store_name: txt_(u.store_name),
     password_view: String(u.password)
@@ -782,7 +824,7 @@ function findUser_(userId) {
 }
 
 function publicUser_(u) {
-  return { user_id: String(u.user_id), name: u.name, role: u.role, is_active: isActive_(u), job_types: parseJobs_(u.job_types), menus: parseMenus_(u.menus, u.role), store_name: txt_(u.store_name) };
+  return { user_id: String(u.user_id), name: u.name, role: u.role, is_active: isActive_(u), menus: parseMenus_(u.menus, u.role), store_name: txt_(u.store_name) };
 }
 
 // 表示メニュー（週報・評価・アカウント管理・評価項目管理・店舗登録）

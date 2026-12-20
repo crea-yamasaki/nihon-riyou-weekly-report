@@ -213,10 +213,6 @@
   .plan-day .box { min-height:36px; }
 
   /* パンくず */
-  .crumbs { font-size:13px; color:var(--sub); padding:14px 36px 0; }
-  .crumbs a { color:var(--blue); text-decoration:underline; }
-  .crumbs span.cur { color:var(--ink); font-weight:500; }
-  @media (max-width: 640px) { .crumbs { padding:14px 22px 0; } }
 
   /* ログイン直後のメニュー */
   #view-home { position:relative; isolation:isolate; min-height:760px; }
@@ -244,6 +240,7 @@
   .flow-total { background:var(--blue); color:var(--panel); font-weight:500; }
   .flow-arrow { color:var(--sub); font-size:16px; text-align:center; align-self:center; }
   .home-menu .btn.menu-off, .home-menu .btn.menu-off:hover { opacity:.35; cursor:default; background:transparent; }
+  .home-menu .btn.active, .home-menu .btn.active:hover { background:var(--red); border-color:var(--red); color:#ffffff; opacity:1; }
   .home-menu .btn, .home-menu .btn.solid { width:100%; padding:12px 16px; font-size:15px; text-align:left; background:transparent; color:var(--ink); border:none; }
 
   /* ログイン */
@@ -337,8 +334,6 @@
       <button class="link" id="logoutBtn">ログアウト</button>
     </div>
   </header>
-  <nav class="crumbs" id="crumbs"></nav>
-
   <div class="app-shell">
     <aside class="side-menu" id="sideMenu">
       <div class="home-menu">
@@ -447,7 +442,7 @@
         </div>
         <div id="accountsMsg"></div>
         <table>
-          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>職種</th><th>表示メニュー</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>表示メニュー</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
         </table>
       </div>
@@ -473,6 +468,7 @@
       </div>
       <div id="itemsCritPage" class="hidden">
         <div class="field" style="max-width:360px"><label class="lb" for="critDept">部門を選択</label><select id="critDept"></select></div>
+        <div class="ed-row" style="display:block"><div class="lb" style="margin-bottom:8px">この部門の定量評価の対象者（従業員N2）</div><div id="critTargetBox" class="job-cell"></div></div>
         <h3 class="section-h">定量評価（部門別評価基準）</h3>
         <div id="itemsCrit"></div>
         <div class="row"><button class="btn sm" id="addCrit">基準の項目を追加</button></div>
@@ -709,7 +705,6 @@ function defaultMenus(role) {
   if (role === 'N4') return ['eval_input'];
   return ['weekly_input'];
 }
-const JOB_TYPES = ['広報', '人事', 'シフト', '店舗運営設計', '店舗運営管理', '技術管理', '社内活動', '総務'];
 
 let me = null;
 let reportRows = [];
@@ -795,15 +790,19 @@ async function api(action, payload = {}, text = '読み込み中です') {
 
 // ===== パンくず =====
 // 画面を切り替えるときの共通処理：いったん全画面を隠す（各画面の表示は呼び出し側で行う）
+// 開いているページのメニューを色で示す（足跡は表示しない）
+const MENU_OF_LABEL = {
+  '週報の記入': 'homeWeekly', '週報の確認': 'homeWeekly', '評価の確認': 'homeEval', '評価の説明': 'homeEvalGuide',
+  '評価を記入': 'homeEvalInput', 'アカウント管理': 'homeAccounts', '評価項目管理': 'homeItems',
+  '年間目標管理': 'homeGoals', '店舗登録': 'homeStores'
+};
 function setCrumbs(labels) {
+  // 画面を切り替えるときの共通処理：いったん全画面を隠す（各画面の表示は呼び出し側で行う）
   document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
-  $('crumbs').innerHTML = labels.map((t, i) => (i === 0 && labels.length > 1)
-    ? `<a href="#" data-home="1">${esc(t)}</a>`
-    : `<span class="cur">${esc(t)}</span>`).join(' › ');
+  document.querySelectorAll('.home-menu .btn').forEach(b => b.classList.remove('active'));
+  const cur = labels[labels.length - 1];
+  if (labels.length > 1 && MENU_OF_LABEL[cur]) $(MENU_OF_LABEL[cur]).classList.add('active');
 }
-$('crumbs').addEventListener('click', e => {
-  if (e.target.dataset.home) { e.preventDefault(); if (canLeave()) showHome(); }
-});
 
 // ===== 画面切り替え =====
 function showLogin() {
@@ -1308,7 +1307,6 @@ async function loadUsers() {
         <td>${esc(u.user_id)}</td>
         <td>${esc(u.name)}</td>
         <td>${esc(ROLE_LABEL[u.role] || u.role)}${u.role === 'N3' ? `<br><select data-store-assign="${i}" style="width:200px;margin-top:6px">${storeOptions(u.store_name)}</select>` : ''}</td>
-        <td>${u.role === 'N1' || u.role === 'N4' ? '<span class="muted">―</span>' : `<div class="job-cell">${JOB_TYPES.map(j => `<label><input type="checkbox" data-job="${i}" value="${esc(j)}" ${(u.job_types || []).includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}</div>`}</td>
         <td><div class="job-cell">${MENU_ITEMS.map(m => `<label><input type="checkbox" data-menu="${i}" value="${m.key}" ${(u.menus || defaultMenus(u.role)).includes(m.key) ? 'checked' : ''} ${u.user_id === me.user_id && !SELF_MENU_KEYS.includes(m.key) ? 'disabled' : ''}>${esc(m.label)}</label>`).join('')}</div></td>
         <td style="white-space:nowrap">
           <button class="btn sm" data-edit="${i}">編集</button>
@@ -1322,16 +1320,6 @@ async function loadUsers() {
   }
 }
 
-// 職種チェックボックス（複数選択）
-function jobFieldHtml(selected = []) {
-  return `<div class="field"><label class="lb">職種（複数選択可）</label>
-    <div class="job-grid">${JOB_TYPES.map(j => `
-      <label><input type="checkbox" name="f_job" value="${esc(j)}" ${selected.includes(j) ? 'checked' : ''}>${esc(j)}</label>`).join('')}
-    </div></div>`;
-}
-function checkedJobs() {
-  return [...document.querySelectorAll('input[name="f_job"]:checked')].map(el => el.value);
-}
 
 function openModal(mode, target) {
   modalMode = mode;
@@ -1351,7 +1339,6 @@ function openModal(mode, target) {
           <option value="N3">店長（N3）</option>
           <option value="N4">記入者（N4：定量評価を記入）</option>
         </select></div>
-      ${jobFieldHtml()}
       <div class="field"><label class="lb" for="f_password">初期パスワード（4文字以上）</label><input id="f_password" type="password"></div>`;
   } else if (mode === 'edit') {
     const self = target.user_id === me.user_id;
@@ -1392,7 +1379,6 @@ async function saveModal() {
         user_id: val('f_user_id').trim(),
         name: val('f_name').trim(),
         role: val('f_role'),
-        job_types: checkedJobs(),
         password: val('f_password')
       }, '登録しています');
     } else if (modalMode === 'edit') {
@@ -1426,9 +1412,6 @@ async function saveRow(i) {
   const u = userRows[i];
   const row = document.querySelectorAll('#accountsBody tr')[i];
   const payload = { user_id: u.user_id };
-  if (row.querySelector('input[data-job]')) {
-    payload.job_types = [...row.querySelectorAll('input[data-job]:checked')].map(el => el.value);
-  }
   const storeSel = row.querySelector('select[data-store-assign]');
   if (storeSel) payload.store_name = storeSel.value;
   // 自分自身のメニューは変更できないため送らない
@@ -1436,7 +1419,6 @@ async function saveRow(i) {
     payload.menus = [...row.querySelectorAll('input[data-menu]:checked')].map(el => el.value);
   }
   const updated = await api('updateUser', payload, '保存しています');
-  if (payload.job_types) u.job_types = (updated && updated.job_types) || payload.job_types;
   if (payload.menus) u.menus = (updated && updated.menus) || payload.menus;
   if (payload.store_name !== undefined) u.store_name = payload.store_name;
 }
@@ -1520,6 +1502,10 @@ async function loadItems() {
   $('itemsField').innerHTML = '';
   try {
     const d = await api('listEvalItems', {}, '評価項目を読み込んでいます');
+    critTargetState = d.crit_targets || {};
+    const users = await api('listUsers', {}, '従業員を読み込んでいます');
+    staffN2List = users.filter(u => u.role === 'N2' && u.is_active);
+    renderCritTargets();
     const kindOf = it => (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
     $('itemsQual').innerHTML = d.items.filter(it => kindOf(it) === '定性').map(it => itemCardHtml(it, it.item_id, '定性')).join('');
     $('itemsCrit').innerHTML = d.items.filter(it => kindOf(it) === '基準').map(it => itemCardHtml(it, it.item_id, '基準')).join('');
@@ -1542,9 +1528,26 @@ function readItemRows() {
   });
 }
 
+// 定量の部門ごとの対象者（部門名 → 従業員IDの配列）
+let critTargetState = {};
+let staffN2List = [];
+function renderCritTargets() {
+  const dept = $('critDept').value;
+  const chosen = critTargetState[dept] || [];
+  $('critTargetBox').innerHTML = staffN2List.length
+    ? staffN2List.map(u => `<label><input type="checkbox" data-ct="${esc(u.user_id)}" ${chosen.includes(u.user_id) ? 'checked' : ''}>${esc(u.name)}（${esc(u.user_id)}）</label>`).join('')
+    : '<span class="muted">従業員（N2）がいません</span>';
+}
+$('critTargetBox').addEventListener('change', e => {
+  const dept = $('critDept').value;
+  critTargetState[dept] = [...document.querySelectorAll('#critTargetBox input[data-ct]:checked')].map(el => el.dataset.ct);
+  unsaved = true;
+});
+$('critDept').addEventListener('change', renderCritTargets);
+
 async function saveItems() {
   try {
-    const d = await api('saveEvalItems', { items: readItemRows() }, '保存しています');
+    const d = await api('saveEvalItems', { items: readItemRows(), crit_targets: critTargetState }, '保存しています');
     unsaved = false;
     evalItems = null;
     await loadItems();
@@ -1639,11 +1642,6 @@ async function saveStores() {
 }
 
 // ===== 評価を記入（N1）：N2の従業員を4段階で評価 =====
-// 職種（job_types）と定量評価の部門の対応
-const JOB_TO_DEPT = {
-  '広報': '広報・求人', '人事': '人事', 'シフト': 'シフト', '店舗運営設計': '店舗運営設計',
-  '店舗運営管理': '店舗運営管理', '技術管理': '技術管理', '社内活動': '社内活動・イベント・サークル', '総務': '総務・経理'
-};
 let evalTargets = [];   // 評価対象者（有効なN2）
 
 // 1行：項目・評価1〜4の内容をすべて並べ、最後に評価プルダウン
@@ -1685,8 +1683,8 @@ function renderEvalForm() {
     ${items.length ? `<table>${head}<tbody>${body}</tbody></table>` : '<p class="muted">この区分の評価項目がまだありません（評価項目管理で作成できます）。</p>'}`;
 }
 // 定量評価：対象者の職種にあたる部門の項目だけ表示する
-function applyEvalCritFilter(jobTypes) {
-  const depts = new Set((jobTypes || []).map(j => JOB_TO_DEPT[j]).filter(Boolean));
+function applyEvalCritFilter(critDepts) {
+  const depts = new Set(critDepts || []);
   document.querySelectorAll('#evalInputBody tr[data-crit-row]').forEach(tr => {
     tr.classList.toggle('hidden', !depts.has(tr.dataset.critGroup));
   });
@@ -1735,7 +1733,7 @@ async function loadEvalFor(userId) {
   try {
     const d = await api('getStaffEval', { target_user_id: userId }, '評価を読み込んでいます');
     renderEvalForm();
-    applyEvalCritFilter(target ? target.job_types : []);
+    applyEvalCritFilter(target ? target.crit_depts : []);
     applyEvalScores(d.scores || {});
     unsaved = false;
     if (d.updated_at) showMsg($('evalInputMsg'), `前回の保存：${d.updated_at}`, true);
