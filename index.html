@@ -182,10 +182,12 @@
   /* ログイン直後のメニュー */
   #view-home { position:relative; isolation:isolate; min-height:760px; }
   #view-home::before { content:""; position:fixed; top:0; right:0; width:min(640px, 60vw); height:min(640px, 60vw); max-height:100vh; z-index:-1; pointer-events:none; background:url(top-bg.png) right top / contain no-repeat; opacity:.4; }
-  .home-menu { max-width:560px; margin:70px auto; padding:0 22px; }
-  .home-group { margin-bottom:34px; }
-  .home-h { font-size:15px; font-weight:500; color:var(--sub); margin:0 0 14px; padding-bottom:8px; border-bottom:1px solid var(--soft); letter-spacing:.06em; }
-  .home-btns { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .home-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:44px; align-items:start; margin-top:12px; }
+  .home-menu { margin:0; padding:0; }
+  .home-group { margin-bottom:30px; }
+  .home-h { font-size:15px; font-weight:600; color:var(--ink); margin:0 0 12px; padding-bottom:8px; border-bottom:2px solid var(--red); letter-spacing:.06em; }
+  .home-btns { display:flex; flex-direction:column; gap:10px; }
+  @media (max-width:760px) { .home-layout { grid-template-columns:1fr; gap:24px; } }
   .guide { max-width:780px; }
   .guide p { font-size:14px; line-height:1.8; }
   .guide-note { color:var(--sub); font-size:13px !important; margin:8px 0 0; }
@@ -200,7 +202,7 @@
   .flow-result { background:var(--tint); }
   .flow-total { background:var(--blue); color:var(--panel); font-weight:500; }
   .flow-arrow { color:var(--sub); font-size:16px; text-align:center; align-self:center; }
-  .home-menu .btn, .home-menu .btn.solid { width:100%; padding:22px 0; font-size:18px; background:var(--panel); color:var(--ink); border:2px solid var(--blue); }
+  .home-menu .btn, .home-menu .btn.solid { width:100%; padding:12px 16px; font-size:15px; text-align:left; background:var(--panel); color:var(--ink); border:1px solid var(--line); }
 
   /* ログイン */
   .login-wrap { max-width:400px; margin:90px auto; padding:0 22px; }
@@ -298,15 +300,7 @@
   <main>
     <!-- ログイン直後のメニュー（N1・N2共通） -->
     <section id="view-home" class="hidden">
-      <h3 class="goal-title">2027年目標</h3>
-      <div class="goal-grid">
-        <div class="goal-card"><div class="goal-no">1</div><div class="goal-label">全店舗売上</div><div><span class="goal-num">8</span><span class="goal-unit">億円</span></div></div>
-        <div class="goal-card"><div class="goal-no">2</div><div class="goal-label">既存店の売上（前年比）</div><div><span class="goal-num">+8</span><span class="goal-unit">%</span></div></div>
-        <div class="goal-card"><div class="goal-no">3</div><div class="goal-label">新店舗数</div><div><span class="goal-num">5</span><span class="goal-unit">店舗</span></div></div>
-        <div class="goal-card"><div class="goal-no">4</div><div class="goal-label">年末の営業店舗数</div><div><span class="goal-num">22</span><span class="goal-unit">店舗</span></div></div>
-        <div class="goal-card"><div class="goal-no">5</div><div class="goal-label">新しく働き始める仲間</div><div><span class="goal-num">20</span><span class="goal-unit">名</span></div></div>
-        <div class="goal-card"><div class="goal-no">6</div><div class="goal-label">既存スタッフの年間離職率</div><div><span class="goal-num">5</span><span class="goal-unit">%</span></div></div>
-      </div>
+      <div class="home-layout">
       <div class="home-menu">
         <div class="home-group" id="grpWeekly">
           <h3 class="home-h">週報</h3>
@@ -328,6 +322,18 @@
             <button class="btn hidden" id="homeAccounts">アカウント管理</button>
             <button class="btn hidden" id="homeItems">評価項目管理</button>
             <button class="btn hidden" id="homeStores">店舗登録</button>
+          </div>
+        </div>
+      </div>
+        <div class="home-main">
+            <h3 class="goal-title">2027年目標</h3>
+          <div class="goal-grid">
+            <div class="goal-card"><div class="goal-no">1</div><div class="goal-label">全店舗売上</div><div><span class="goal-num">8</span><span class="goal-unit">億円</span></div></div>
+            <div class="goal-card"><div class="goal-no">2</div><div class="goal-label">既存店の売上（前年比）</div><div><span class="goal-num">+8</span><span class="goal-unit">%</span></div></div>
+            <div class="goal-card"><div class="goal-no">3</div><div class="goal-label">新店舗数</div><div><span class="goal-num">5</span><span class="goal-unit">店舗</span></div></div>
+            <div class="goal-card"><div class="goal-no">4</div><div class="goal-label">年末の営業店舗数</div><div><span class="goal-num">22</span><span class="goal-unit">店舗</span></div></div>
+            <div class="goal-card"><div class="goal-no">5</div><div class="goal-label">新しく働き始める仲間</div><div><span class="goal-num">20</span><span class="goal-unit">名</span></div></div>
+            <div class="goal-card"><div class="goal-no">6</div><div class="goal-label">既存スタッフの年間離職率</div><div><span class="goal-num">5</span><span class="goal-unit">%</span></div></div>
           </div>
         </div>
       </div>
