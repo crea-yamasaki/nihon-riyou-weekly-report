@@ -325,7 +325,7 @@
 <!-- アプリ本体 -->
 <div id="app" class="hidden">
   <header class="top">
-    <a class="brand" href="./">
+    <a class="brand" href="#" id="brandHome">
       <img src="logo.svg" alt="日本理容" onerror="brandFallback(this)">
     </a>
     <div>
@@ -413,7 +413,6 @@
 
     <!-- N1：週報確認・アカウント管理 -->
     <section id="view-n1" class="hidden">
-      <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="backHome">ホームへ戻る</button></div>
 
       <div id="tab-reports">
         <div class="title"><h2>週報確認</h2><span class="en">Reports</span></div>
@@ -445,14 +444,14 @@
           <thead><tr><th>ID</th><th>氏名</th><th>権限</th><th>表示メニュー</th><th></th></tr></thead>
           <tbody id="accountsBody"></tbody>
         </table>
+<div class="row right" style="margin-top:22px"><button class="btn solid sm" data-save-proxy="saveAllUsers">保存</button></div>
       </div>
     </section>
 
     <!-- N1：評価項目管理 -->
     <section id="view-items" class="hidden">
-      <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="itemsBack">ホームへ戻る</button></div>
       <div class="title"><h2>評価項目管理</h2><span class="en">Evaluation Items</span></div>
-      <div class="row">
+      <div class="row right">
         <button class="btn solid sm" id="itemsSave">保存</button>
       </div>
       <div id="itemsMsg"></div>
@@ -478,12 +477,12 @@
         <div id="itemsField"></div>
         <div class="row"><button class="btn sm" id="addField">現場の項目を追加</button></div>
       </div>
+<div class="row right" style="margin-top:22px"><button class="btn solid sm" data-save-proxy="itemsSave">保存</button></div>
     </section>
     <!-- 年間目標管理（管理者）：TOPに出す文言を編集 -->
   <section id="view-goals" class="hidden">
-    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="goalsBack">ホームへ戻る</button></div>
     <div class="title"><h2>年間目標管理</h2><span class="en">Annual Goals</span></div>
-    <div class="row"><button class="btn solid sm" id="goalsSave">保存</button></div>
+    <div class="row right"><button class="btn solid sm" id="goalsSave">保存</button></div>
     <div id="goalsMsg"></div>
     <p class="muted" style="font-size:14px">ここで入力した内容が、ログイン後のTOPページに表示されます。</p>
 
@@ -511,12 +510,12 @@
     <div class="field"><label class="lb" for="edHFocus">見出し</label><input id="edHFocus"></div>
     <div id="edFocus"></div>
     <div class="row"><button class="btn sm" data-add="focus" type="button">施策を追加</button></div>
+<div class="row right" style="margin-top:22px"><button class="btn solid sm" data-save-proxy="goalsSave">保存</button></div>
   </section>
 
   <!-- 店舗登録 -->
   <!-- 評価の説明（全員）：評価の流れ・割合・点数の付け方 -->
   <section id="view-eval-guide" class="hidden">
-    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalGuideBack">ホームへ戻る</button></div>
     <div class="title"><h2>評価の説明</h2><span class="en">How Evaluation Works</span></div>
     <div id="evalGuideMsg"></div>
     <div class="guide">
@@ -604,7 +603,6 @@
 
   <!-- 評価の確認：評価期間・進捗・総合点 -->
   <section id="view-eval-check" class="hidden">
-    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalCheckBack">ホームへ戻る</button></div>
     <div class="title"><h2>評価の確認</h2><span class="en">Evaluation Results</span></div>
     <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
       <div id="evalPeriodLabel" style="font-size:16px;margin-right:auto"></div>
@@ -638,7 +636,6 @@
   </section>
   <!-- 評価を記入：N2の従業員を4段階で評価 -->
   <section id="view-eval-input" class="hidden">
-    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="evalInputBack">ホームへ戻る</button></div>
     <div class="title"><h2>評価を記入</h2><span class="en">Evaluation Input</span></div>
     <div class="row">
       <div class="field" style="max-width:360px"><label class="lb" for="evalTarget">評価対象者（幹部）</label><select id="evalTarget"></select></div>
@@ -650,14 +647,14 @@
     <div class="row right" style="margin-top:22px"><button class="btn solid sm" id="evalSaveBottom">保存</button></div>
   </section>
   <section id="view-stores" class="hidden">
-    <div class="row right" style="margin-bottom:18px"><button class="btn sm" id="storesBack">ホームへ戻る</button></div>
     <div class="title"><h2>店舗登録</h2><span class="en">Stores</span></div>
-    <div class="row"><button class="btn solid sm" id="storesSave">保存</button></div>
+    <div class="row right"><button class="btn solid sm" id="storesSave">保存</button></div>
     <div id="storesMsg"></div>
     <table>
       <thead><tr><th>店舗名称</th><th>店長名</th><th>店舗管理者</th></tr></thead>
       <tbody id="storesBody"></tbody>
     </table>
+<div class="row right" style="margin-top:22px"><button class="btn solid sm" data-save-proxy="storesSave">保存</button></div>
   </section>
   </main>
   </div>
@@ -927,7 +924,6 @@ async function saveGoalsAdmin() {
   }
 }
 $('goalsSave').addEventListener('click', saveGoalsAdmin);
-$('goalsBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('homeGoals').addEventListener('click', () => { if (canLeave()) showGoalsAdmin(); });
 $('view-goals').addEventListener('click', e => {
   const add = e.target.closest('[data-add]');
@@ -1986,7 +1982,6 @@ $('homeEvalInput').addEventListener('click', async () => {
     showMsg($('evalInputMsg'), e.message);
   }
 });
-$('evalInputBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('homeEval').addEventListener('click', () => { if (canLeave()) showEvalCheck(); });
 $('homeEvalGuide').addEventListener('click', () => {
   setCrumbs(['ホーム', '評価の説明']);
@@ -2010,8 +2005,6 @@ async function renderGuideItems() {
     showMsg($('evalGuideMsg') || $('itemsMsg'), e.message);
   }
 }
-$('evalGuideBack').addEventListener('click', () => { if (canLeave()) showHome(); });
-$('evalCheckBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('evalSave').addEventListener('click', saveEval);
 $('evalSaveBottom').addEventListener('click', saveEval);
 $('evalTarget').addEventListener('change', async () => {
@@ -2037,7 +2030,6 @@ $('homeAccounts').addEventListener('click', () => {
   switchTab('accounts');
   window.scrollTo({ top: 0 });
 });
-$('backHome').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('homeItems').addEventListener('click', () => {
   if (!canLeave()) return;
   setCrumbs(['ホーム', '評価項目管理']);
@@ -2047,10 +2039,10 @@ $('homeItems').addEventListener('click', () => {
   loadItems();
   window.scrollTo({ top: 0 });
 });
-$('itemsBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('homeStores').addEventListener('click', () => { if (canLeave()) showStores(); });
-$('storesBack').addEventListener('click', () => { if (canLeave()) showHome(); });
 $('storesSave').addEventListener('click', saveStores);
+document.querySelectorAll('[data-save-proxy]').forEach(b => b.addEventListener('click', () => $(b.dataset.saveProxy).click()));
+$('brandHome').addEventListener('click', e => { e.preventDefault(); if (canLeave()) showHome(); });
 // 評価項目管理の画面切り替え（qual / crit）。両方の内容は常に読み込み、保存は全体を対象にする
 function showItemsPage(page) {
   const tabs = { qual: 'tabQual', crit: 'tabCrit', field: 'tabField' };
