@@ -1463,7 +1463,7 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
   const coefField = crit ? `<div class="coef-field"><label class="lb">係数</label><input type="number" min="0" step="0.1" data-f="coef" value="${esc(it.coef ?? 1)}"></div>` : '';
   const head = `<div class="item-head${crit ? ' item-head-crit' : ''}">${inp('no', 'No.', true)}${inp('name', '評価項目')}${coefField}</div>`;
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
-  return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
+  return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}" data-targets="${esc((it.targets || []).join(','))}">
     ${head}
     ${crit ? '' : `<div style="margin:-4px 0 12px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">評価対象者（幹部）</div><div class="job-cell" style="display:flex;flex-wrap:wrap;gap:8px 20px">${staffN2.map(u => `<label><input type="checkbox" data-target value="${esc(u.user_id)}" ${!it.targets || it.targets.includes(u.user_id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('') || '<span class="muted">幹部がいません</span>'}</div></div>`}
     <div class="item-levels">
@@ -1534,9 +1534,9 @@ function renderTargetFilters() {
 }
 function applyTargetFilter() {
   document.querySelectorAll('#itemsCrit .item-card').forEach(card => {
-    if (!card.querySelector('input[data-target]')) return; // 対象者の欄がない項目は全幹部が対象なので絞り込まない
-    const on = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
-    card.classList.toggle('hidden', !!critTfSelected && !on.includes(critTfSelected));
+    // 対象者は項目ごとの担当（data-targets）。空欄は全幹部が対象なので常に表示
+    const on = (card.dataset.targets || '').split(',').filter(Boolean);
+    card.classList.toggle('hidden', !!critTfSelected && on.length > 0 && !on.includes(critTfSelected));
   });
   document.querySelectorAll('#itemsField .item-card').forEach(card => {
     const on = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
@@ -1557,6 +1557,7 @@ function readItemRows() {
     card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
     // 目標評価は評価対象者の欄がないので、targetsを送らない（＝全幹部が対象）
     if (card.querySelector('input[data-target]')) o.targets = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
+    else if (card.dataset.targets) o.targets = card.dataset.targets.split(',').filter(Boolean);
     return o;
   });
 }
