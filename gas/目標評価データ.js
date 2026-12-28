@@ -404,8 +404,8 @@ const CRIT_IMPORT_DATA = [
 ];
 
 // 目標評価を取り込み直す（既存の目標評価は全て置き換え。定性・現場は変更しない）
-// GASエディタで importCritItems_ を1回実行する
-function importCritItems_() {
+// GASエディタで importCritItems を1回実行する
+function importCritItems() {
   const cur = listEvalItems_();
   const users = sheetRows_('users').filter(function (u) { return u.role === 'N2' && isActive_(u); });
   const keep = cur.items.filter(function (it) { return it.kind !== '基準'; });
