@@ -1465,7 +1465,7 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
   return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
     ${head}
-    <div style="margin:-4px 0 12px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">評価対象者（幹部）</div><div class="job-cell" style="display:flex;flex-wrap:wrap;gap:8px 20px">${staffN2.map(u => `<label><input type="checkbox" data-target value="${esc(u.user_id)}" ${!it.targets || it.targets.includes(u.user_id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('') || '<span class="muted">幹部がいません</span>'}</div></div>
+    ${crit ? '' : `<div style="margin:-4px 0 12px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">評価対象者（幹部）</div><div class="job-cell" style="display:flex;flex-wrap:wrap;gap:8px 20px">${staffN2.map(u => `<label><input type="checkbox" data-target value="${esc(u.user_id)}" ${!it.targets || it.targets.includes(u.user_id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('') || '<span class="muted">幹部がいません</span>'}</div></div>`}
     <div class="item-levels">
       ${area('l1', '評価1｜大幅改善要')}
       ${area('l2', '評価2｜基準未達')}
@@ -1525,7 +1525,7 @@ let critTfSelected = '';
 function renderTargetFilters() {
   const opts = staffN2.map(u => `<option value="${esc(u.user_id)}" ${String(u.user_id) === critTfSelected ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
   document.querySelectorAll('[data-tf-box="crit"]').forEach(box => {
-    box.innerHTML = `<label style="display:flex;align-items:center;gap:8px">絞り込み（評価対象者）<select data-tf-crit style="width:auto;min-width:160px"><option value="">全員</option>${opts}</select></label>`;
+    box.innerHTML = `<label style="display:flex;align-items:center;gap:8px">絞り込み（評価対象者）<select data-tf-crit style="width:auto;min-width:160px"><option value="">幹部を選択</option>${opts}</select></label>`;
   });
   document.querySelectorAll('[data-tf-box="field"]').forEach(box => {
     box.innerHTML = '<span style="font-weight:700">絞り込み（評価対象者）</span>' + staffN2.map(u => `<label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" data-tf-user value="${esc(u.user_id)}" ${tfSelected.has(String(u.user_id)) ? 'checked' : ''} style="width:auto;margin:0">${esc(u.name)}</label>`).join('');
@@ -1534,6 +1534,7 @@ function renderTargetFilters() {
 }
 function applyTargetFilter() {
   document.querySelectorAll('#itemsCrit .item-card').forEach(card => {
+    if (!card.querySelector('input[data-target]')) return; // 対象者の欄がない項目は全幹部が対象なので絞り込まない
     const on = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
     card.classList.toggle('hidden', !!critTfSelected && !on.includes(critTfSelected));
   });
@@ -1554,7 +1555,8 @@ function readItemRows() {
   return [...document.querySelectorAll('#view-items .item-card')].map(card => {
     const o = { item_id: card.dataset.id || '', kind: card.dataset.kind || '定性' };
     card.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value; });
-    o.targets = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
+    // 目標評価は評価対象者の欄がないので、targetsを送らない（＝全幹部が対象）
+    if (card.querySelector('input[data-target]')) o.targets = [...card.querySelectorAll('input[data-target]:checked')].map(el => el.value);
     return o;
   });
 }

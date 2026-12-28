@@ -564,7 +564,7 @@ function saveEvalItems_(req) {
       txt_(it.item_id) || ('e_' + Utilities.getUuid()),
       txt_(it.kind).trim() || '定性', txt_(it.group).trim(), txt_(it.no).trim(), name,
       txt_(it.l1), txt_(it.l2), txt_(it.l3), txt_(it.l4), txt_(it.evidence),
-      txt_(it.metric), txt_(it.indicator), tg.length ? tg.join(',') : 'none', evalCoefOf_(it.coef)
+      txt_(it.metric), txt_(it.indicator), tg.length ? tg.join(',') : (Array.isArray(it.targets) ? 'none' : ''), evalCoefOf_(it.coef)
     ]);
   });
   const sh = evalSheet_();
