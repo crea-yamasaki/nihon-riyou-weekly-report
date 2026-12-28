@@ -1456,7 +1456,8 @@ function itemCardHtml(it = {}, id = '', kind = '定性') {
   const crit = kind === '基準';
   const area = (f, label) => `<div class="field"><label class="lb">${label}</label><textarea data-f="${f}">${esc(it[f] || '')}</textarea></div>`;
   const inp = (f, label, ro) => `<div class="field"><label class="lb">${label}</label><input data-f="${f}" value="${esc(it[f] || '')}" ${ro ? 'readonly' : ''}></div>`;
-  const head = `<div class="item-head">${inp('no', 'No.', true)}${inp('name', '評価項目')}</div>`;
+  const coefField = crit ? `<div class="field"><label class="lb">係数（掛け率）</label><input type="number" min="0" step="0.1" data-f="coef" value="${esc(it.coef ?? 1)}"></div>` : '';
+  const head = `<div class="item-head${crit ? ' item-head-crit' : ''}">${inp('no', 'No.', true)}${inp('name', '評価項目')}${coefField}</div>`;
   const extra = crit ? `${area('metric', '数値化提案')}${area('indicator', '推奨指標（詳細は定義書）')}` : '';
   return `<div class="item-card" data-id="${esc(id)}" data-kind="${kind}">
     ${head}
@@ -1654,10 +1655,12 @@ function evalRowHtml(it) {
     it.metric ? `数値指標：${esc(it.metric)}` : '',
     it.indicator ? `指標：${esc(it.indicator)}` : ''
   ].filter(Boolean).map(t => `<div class="muted" style="font-size:12px">${t}</div>`).join('');
-  return `<tr${isCrit ? ` data-crit-row="${esc(it.item_id)}"` : ''}>
+  const coef = Number(it.coef ?? 1);
+  const coefNote = isCrit && coef !== 1 ? `<div class="muted" style="font-size:12px">係数：×${coef}</div>` : '';
+  return `<tr data-coef="${coef}"${isCrit ? ` data-crit-row="${esc(it.item_id)}"` : ''}>
     <td>${esc(it.no)}</td>
     <td>${esc(it.name)}</td>
-    <td style="font-size:13px;line-height:1.7">${levels}${extras}</td>
+    <td style="font-size:13px;line-height:1.7">${levels}${extras}${coefNote}</td>
     <td style="width:110px"><select data-eval-item="${esc(it.item_id)}" data-kind="${dk}"><option value="">未選択</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></td>
   </tr>`;
 }
@@ -1694,10 +1697,12 @@ function updateEvalRows() {
 function recalcEval() {
   document.querySelectorAll('#evalInputBody [data-sec]').forEach(sec => {
     const rows = [...sec.querySelectorAll('select[data-eval-item]')].filter(s => !s.closest('tr').classList.contains('hidden'));
-    const sum = rows.reduce((a, s) => a + (Number(s.value) || 0), 0);
-    const max = rows.length * 4;
+    // 係数（掛け率）を点数に掛けて合計する（係数は目標評価のみ。それ以外は1）
+    const wOf = s => { const c = s.closest('tr').dataset.coef; return c === undefined ? 1 : Number(c); };
+    const sum = rows.reduce((a, s) => a + (Number(s.value) || 0) * wOf(s), 0);
+    const max = rows.reduce((a, s) => a + 4 * wOf(s), 0);
     const el = sec.querySelector('.evalTotal');
-    if (el) el.innerHTML = max ? `<div style="border:1px solid var(--line);padding:14px 18px;margin-bottom:24px;font-size:15px">この区分の合計 <b>${sum}</b> / ${max}　　<span style="font-size:18px">100点換算 <b>${(sum / max * 100).toFixed(1)}</b> 点</span></div>` : '';
+    if (el) el.innerHTML = max ? `<div style="border:1px solid var(--line);padding:14px 18px;margin-bottom:24px;font-size:15px">この区分の合計 <b>${Number.isInteger(sum) ? sum : sum.toFixed(2)}</b> / ${Number.isInteger(max) ? max : max.toFixed(2)}　　<span style="font-size:18px">100点換算 <b>${(sum / max * 100).toFixed(1)}</b> 点</span></div>` : '';
   });
 }
 function applyEvalScores(scores) {

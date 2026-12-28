@@ -605,7 +605,8 @@ function listEvalResults_(req) {
   const evals = sheetRows_('staff_evals').filter(function (e) { return txt_(e.period) === period; });
   const items = listEvalItems_().items;
   const kindMap = {};
-  items.forEach(function (it) { kindMap[String(it.item_id)] = kindOfItem_(it); });
+  const coefMap = {};
+  items.forEach(function (it) { kindMap[String(it.item_id)] = kindOfItem_(it); coefMap[String(it.item_id)] = evalCoefOf_(it.coef); });
   return users.filter(function (u) { return u.role === 'N2' && isActive_(u); }).map(function (t) {
     const tid = String(t.user_id);
     const myStores = stores.filter(function (s) { return String(s.admin_name) === tid; })
@@ -636,11 +637,18 @@ function listEvalResults_(req) {
           const v = Number(sc[k]);
           if (v >= 1 && v <= 4 && (kindMap[k] || '定性') === want) clean[k] = v;
         });
-        const vals = Object.keys(clean).map(function (k) { return clean[k]; });
-        if (!vals.length) return;
-        const avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+        const keys = Object.keys(clean);
+        if (!keys.length) return;
+        // 目標評価は係数（掛け率）で重みを付けた平均。それ以外の区分は係数1で通常の平均
+        let num = 0, den = 0;
+        keys.forEach(function (k) {
+          const w = (kindMap[k] === '基準') ? coefMap[k] : 1;
+          num += clean[k] * w; den += w;
+        });
+        if (!den) return;
+        const avg = num / den;
         groups[group].push(avg);
-        details.push({ group: group, user_id: String(ev.user_id), name: txt_(ev.name), items: vals.length, avg: avg, scores: clean });
+        details.push({ group: group, user_id: String(ev.user_id), name: txt_(ev.name), items: keys.length, avg: avg, scores: clean });
       });
     });
     const stat = function (arr) {
