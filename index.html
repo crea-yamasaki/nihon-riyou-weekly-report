@@ -552,12 +552,13 @@
       <h3 class="section-h">3. 計算のしかた</h3>
       <ol class="guide-steps">
         <li>評価者が、各項目に1〜4点を付けます。</li>
-        <li>区分ごとに、評価者の点の平均を出します。</li>
+        <li>区分ごとに、評価者の点の平均を出します。目標評価は、各項目の点に係数（掛け率）を掛けてから平均します。</li>
         <li>平均を100点に換算します（平均 ÷ 4 × 100）。</li>
         <li>定性・目標・現場の3つの得点を足します。これが合計点で、300点満点です。</li>
       </ol>
       <div class="guide-formula">
-        合計点 ＝ 定性の得点 ＋ 目標の得点 ＋ 現場の得点（各100点満点）
+        合計点 ＝ 定性の得点 ＋ 目標の得点 ＋ 現場の得点（各100点満点）<br>
+        目標の平均 ＝ （点 × 係数）の合計 ÷ 係数の合計　（係数は初期値1）
       </div>
 
       <h3 class="section-h">4. 定性評価（10項目）</h3>
@@ -621,7 +622,7 @@
       <p class="muted" style="font-size:13px;margin-top:10px"><span style="background:var(--blue);color:#fff;padding:2px 8px;font-weight:700">済</span> 記入済み　<span style="background:#f6dede;color:var(--red);padding:2px 8px;font-weight:700">未</span> 未記入　<span style="background:#f2f2f2;color:#aaa;padding:2px 8px">―</span> 評価の対象外</p>
     </div>
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
-    <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。定性・目標・現場を足した合計点（300点満点）を表示しています。</p>
+    <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。目標は係数（掛け率）で重み付けした平均です（目標の平均 ＝ 点×係数の合計 ÷ 係数の合計）。定性・目標・現場を足した合計点（300点満点）を表示しています。</p>
     <div style="overflow-x:auto"><table><thead><tr><th>幹部</th><th>定性</th><th>目標</th><th>現場</th><th>本人（参考）</th><th>合計点</th><th>計算根拠</th></tr></thead>
       <tbody id="evalCheckBody"></tbody></table></div>
     <h3 class="section-h">計算の根拠（誰がどんな評価をしたか）</h3>
