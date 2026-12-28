@@ -627,6 +627,7 @@
     </div>
     <div id="evalSec_result" class="hidden">
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
+    <div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><label class="lb" for="evalResultPerson" style="margin:0">対象者</label><select id="evalResultPerson" style="max-width:300px"></select></div>
     <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。目標は係数（掛け率）で重み付けした平均です（目標の平均 ＝ 点×係数の合計 ÷ 係数の合計）。定性・目標・現場を足した合計点（300点満点）を表示しています。</p>
     <div style="overflow-x:auto"><table><thead><tr><th>幹部</th><th>定性</th><th>目標</th><th>現場</th><th>本人（参考）</th><th>合計点</th><th>計算根拠</th></tr></thead>
       <tbody id="evalCheckBody"></tbody></table></div>
@@ -1969,6 +1970,30 @@ function renderEvalPersonDetail(r) {
     ${itemTable}
   </div>`;
 }
+// 総合点：選んだ対象者の分だけ表示する
+function renderEvalResultView() {
+  const rows = lastEvalRows || [];
+  const r = rows.find(x => x.user_id === $('evalResultPerson').value) || rows[0];
+  const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} → ${(g.avg / 4 * 100).toFixed(1)}点 <span class="muted">（${g.count}名）</span>`;
+  if (!r) {
+    $('evalCheckBody').innerHTML = '<tr><td colspan="7" class="muted">幹部が登録されていません</td></tr>';
+    $('evalDetailBody').innerHTML = '';
+    $('evalResultDetail').innerHTML = '';
+    return;
+  }
+  $('evalCheckBody').innerHTML = `<tr>
+      <td>${esc(r.name)}（${esc(r.user_id)}）</td>
+      <td>${cell(r.qual)}</td><td>${cell(r.quant)}</td><td>${cell(r.field)}</td><td>${cell(r.self)}</td>
+      <td><b>${r.total === null ? '―' : r.total.toFixed(1) + ' / ' + r.total_max}</b>${r.partial ? '<div class="muted" style="font-size:12px">未評価の区分を除いて計算</div>' : ''}</td>
+      <td style="font-size:13px">${evalFormula(r)}</td>
+    </tr>`;
+  const detailRows = (r.details || []).map(d => `<tr>
+      <td>${esc(r.name)}（${esc(r.user_id)}）</td><td>${EVAL_GROUP_LABEL[d.group]}</td>
+      <td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${d.items}</td><td>${d.avg.toFixed(2)}</td></tr>`);
+  $('evalDetailBody').innerHTML = detailRows.join('') || '<tr><td colspan="5" class="muted">評価はまだありません</td></tr>';
+  $('evalResultDetail').innerHTML = renderEvalPersonDetail(r);
+}
+$('evalResultPerson').addEventListener('change', renderEvalResultView);
 // past が無ければ現在の評価期間、あれば過去の評価期間を表示する
 async function loadEvalCheck(past) {
   showMsg($('evalCheckMsg'), '');
@@ -1997,19 +2022,12 @@ async function loadEvalCheck(past) {
     lastEvalRows = rows;
     const cat = await api('listEvalItems', {}, '評価項目を読み込んでいます');
     evalCheckItemMap = Object.fromEntries(cat.items.map(it => [String(it.item_id), it]));
-    $('evalResultDetail').innerHTML = rows.map(renderEvalPersonDetail).join('') || '';
+    const pick = $('evalResultPerson');
+    const prevPick = pick.value;
+    pick.innerHTML = rows.map(r => `<option value="${esc(r.user_id)}">${esc(r.name)}（${esc(r.user_id)}）</option>`).join('');
+    if (rows.some(r => r.user_id === prevPick)) pick.value = prevPick;
     $('evalPdfTarget').innerHTML = rows.map(r => `<option value="${esc(r.user_id)}">${esc(r.name)}（${esc(r.user_id)}）</option>`).join('');
-    const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} → ${(g.avg / 4 * 100).toFixed(1)}点 <span class="muted">（${g.count}名）</span>`;
-    $('evalCheckBody').innerHTML = rows.map(r => `<tr>
-      <td>${esc(r.name)}（${esc(r.user_id)}）</td>
-      <td>${cell(r.qual)}</td><td>${cell(r.quant)}</td><td>${cell(r.field)}</td><td>${cell(r.self)}</td>
-      <td><b>${r.total === null ? '―' : r.total.toFixed(1) + ' / ' + r.total_max}</b>${r.partial ? '<div class="muted" style="font-size:12px">未評価の区分を除いて計算</div>' : ''}</td>
-      <td style="font-size:13px">${evalFormula(r)}</td>
-    </tr>`).join('') || '<tr><td colspan="7" class="muted">幹部が登録されていません</td></tr>';
-    const detailRows = rows.flatMap(r => (r.details || []).map(d => `<tr>
-      <td>${esc(r.name)}（${esc(r.user_id)}）</td><td>${EVAL_GROUP_LABEL[d.group]}</td>
-      <td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${d.items}</td><td>${d.avg.toFixed(2)}</td></tr>`));
-    $('evalDetailBody').innerHTML = detailRows.join('') || '<tr><td colspan="5" class="muted">評価はまだありません</td></tr>';
+    renderEvalResultView();
   } catch (e) {
     $('evalResultDetail').innerHTML = '';
     $('evalCheckBody').innerHTML = '';
