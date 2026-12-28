@@ -54,6 +54,9 @@ function setup() {
     createUserRaw_({ user_id: 'admin', name: '管理者', role: 'N1', password: pw });
     Logger.log('初期N1アカウント  ID: admin  PW: ' + pw);
   }
+  // 目標評価の取り込み（何回実行しても同じ結果になる）
+  const crit = importCritItems();
+  Logger.log('目標評価を取り込みました: ' + crit.saved + '件');
 }
 
 function route_(req) {
