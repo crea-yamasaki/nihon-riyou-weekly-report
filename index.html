@@ -618,12 +618,14 @@
     </div>
     <div id="evalPastBox" class="hidden" style="margin-top:12px"><label class="lb" for="evalPastSelect">過去の評価期間</label><select id="evalPastSelect" style="max-width:260px"></select></div>
     <div id="evalCheckMsg"></div>
+    <div class="row" style="gap:12px;margin-bottom:6px"><button class="btn sm" id="evalTab_progress">評価の進捗</button><button class="btn sm" id="evalTab_result">評価の総合点</button><button class="btn sm" id="evalTab_print">評価の印刷</button></div>
     <div id="evalProgressSection">
       <h3 class="section-h">評価の進捗</h3>
       <p id="evalProgressSummary" class="muted" style="font-size:14px"></p>
       <div style="width:100%;overflow-x:auto"><table id="evalProgressTable" style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed"><thead id="evalProgressHead"></thead><tbody id="evalProgressBody"></tbody></table></div>
       <p class="muted" style="font-size:13px;margin-top:10px"><span style="background:var(--blue);color:#fff;padding:2px 8px;font-weight:700">済</span> 記入済み　<span style="background:#f6dede;color:var(--red);padding:2px 8px;font-weight:700">未</span> 未記入　<span style="background:#f2f2f2;color:#aaa;padding:2px 8px">―</span> 評価の対象外</p>
     </div>
+    <div id="evalSec_result" class="hidden">
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
     <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。目標は係数（掛け率）で重み付けした平均です（目標の平均 ＝ 点×係数の合計 ÷ 係数の合計）。定性・目標・現場を足した合計点（300点満点）を表示しています。</p>
     <div style="overflow-x:auto"><table><thead><tr><th>幹部</th><th>定性</th><th>目標</th><th>現場</th><th>本人（参考）</th><th>合計点</th><th>計算根拠</th></tr></thead>
@@ -631,10 +633,14 @@
     <h3 class="section-h">計算の根拠（誰がどんな評価をしたか）</h3>
     <div style="overflow-x:auto"><table><thead><tr><th>幹部</th><th>区分</th><th>評価者</th><th>評価項目数</th><th>評価者の平均点</th></tr></thead>
       <tbody id="evalDetailBody"></tbody></table></div>
+    <div id="evalResultDetail"></div>
+    </div>
+    <div id="evalSec_print" class="hidden">
     <div class="row" style="margin-top:28px;align-items:center;gap:10px;flex-wrap:wrap">
       <label class="lb" for="evalPdfTarget" style="margin:0">PDFを出す対象者</label>
       <select id="evalPdfTarget" style="max-width:300px"></select>
       <button class="btn solid sm" id="evalPdfBtn">該当者の評価をPDFで出す</button>
+    </div>
     </div>
     <div id="evalPdfArea"></div>
   </section>
@@ -1890,6 +1896,79 @@ function evalFormula(r) {
   const body = parts.map(p => `${p[0]} ${p[1].toFixed(1)}`).join(' ＋ ');
   return `${body} ＝ ${r.total.toFixed(1)}`;
 }
+
+// ===== 評価の確認：表示の切替（進捗・総合点・印刷）=====
+let evalTabCur = null;
+let evalCheckItemMap = {};
+function showEvalTab(name) {
+  evalTabCur = name;
+  const secs = { progress: 'evalProgressSection', result: 'evalSec_result', print: 'evalSec_print' };
+  Object.keys(secs).forEach(n => {
+    $(secs[n]).classList.toggle('hidden', n !== name);
+    $('evalTab_' + n).className = n === name ? 'btn solid sm' : 'btn sm';
+  });
+}
+$('evalTab_progress').addEventListener('click', () => showEvalTab('progress'));
+$('evalTab_result').addEventListener('click', () => showEvalTab('result'));
+$('evalTab_print').addEventListener('click', () => showEvalTab('print'));
+
+// ===== 総合点の詳しい計算（係数つき）=====
+const EVAL_GROUP_WANT = { rep: '定性', peer: '定性', self: '定性', quant: '基準', store: '現場' };
+// 評価者1人分の点を、区分（定性・基準・現場）ごとに係数つきで集計する
+function coefCalc(d, want) {
+  let num = 0, den = 0, n = 0;
+  Object.keys(d.scores || {}).forEach(k => {
+    const it = evalCheckItemMap[k];
+    const kind = it && (it.kind === '基準' || it.kind === '現場') ? it.kind : '定性';
+    if (kind !== want) return;
+    const w = kind === '基準' ? Number(it ? (it.coef ?? 1) : 1) : 1;
+    num += Number(d.scores[k]) * w; den += w; n++;
+  });
+  return { num, den, n, avg: den ? num / den : null };
+}
+function renderEvalPersonDetail(r) {
+  const det = (r.details || []).slice().sort((a, b) => ['rep', 'peer', 'quant', 'store', 'self'].indexOf(a.group) - ['rep', 'peer', 'quant', 'store', 'self'].indexOf(b.group));
+  const f = x => (x === null || x === undefined) ? '―' : x.toFixed(2);
+  const to100 = x => (x === null || x === undefined) ? '―' : (x / 4 * 100).toFixed(1) + '点';
+  // 評価者ごとの計算
+  const evRows = det.map(d => {
+    const c = coefCalc(d, EVAL_GROUP_WANT[d.group]);
+    const isCrit = EVAL_GROUP_WANT[d.group] === '基準';
+    return `<tr><td>${EVAL_GROUP_LABEL[d.group]}</td><td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${c.n}</td>
+      <td>${isCrit ? c.den.toFixed(2) : '―'}</td><td>${isCrit ? c.num.toFixed(2) : c.num.toFixed(0)}</td><td><b>${f(c.avg)}</b></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">評価はまだありません</td></tr>';
+  // 区分ごとの計算
+  const sec = (label, g, weighted) => `<tr><td>${label}</td><td>${g.count}名</td><td>${f(g.avg)}</td><td>${to100(g.avg)}</td><td>${weighted}</td></tr>`;
+  const secRows = sec('定性（管理者・幹部の平均）', r.qual, '合計点に加算') +
+    sec('目標（係数つき）', r.quant, '合計点に加算') +
+    sec('現場（店長）', r.field, '合計点に加算') +
+    sec('本人（参考・合計に入れない）', r.self, '―');
+  // 目標の項目ごとの内訳（評価者の点と係数）
+  const critIds = [...new Set(det.flatMap(d => Object.keys(d.scores || {})))]
+    .filter(k => evalCheckItemMap[k] && evalCheckItemMap[k].kind === '基準')
+    .sort((a, b) => (Number(evalCheckItemMap[a].no) || 0) - (Number(evalCheckItemMap[b].no) || 0));
+  const critDetRows = det.filter(d => d.group === 'quant');
+  const itemRows = critIds.map(k => {
+    const it = evalCheckItemMap[k];
+    const w = Number(it.coef ?? 1);
+    const per = critDetRows.map(d => (d.scores && d.scores[k]) ? `${esc(d.name)} ${d.scores[k]}点` : '―').join('、') || '―';
+    const vals = critDetRows.filter(d => d.scores && d.scores[k]).map(d => Number(d.scores[k]));
+    const avgPt = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    return `<tr><td>${esc(it.no)}</td><td style="text-align:left">${esc(it.name)}</td><td>×${w}</td><td style="text-align:left">${per}</td><td>${avgPt === null ? '―' : (avgPt * w).toFixed(2)}</td></tr>`;
+  }).join('');
+  const itemTable = critIds.length ? `<h5 style="margin:14px 0 6px">目標評価の項目ごとの計算（点×係数）</h5>
+    <div style="overflow-x:auto"><table><thead><tr><th>No.</th><th>評価項目</th><th>係数</th><th>評価者の点</th><th>点×係数の平均</th></tr></thead><tbody>${itemRows}</tbody></table></div>` : '';
+  return `<div class="card" style="margin-top:20px;padding:20px">
+    <h4 style="margin:0 0 6px;font-size:17px">${esc(r.name)}（${esc(r.user_id)}）の計算</h4>
+    <p style="font-size:14px;margin:0 0 10px"><b>合計点</b>：${evalFormula(r)}　（満点 ${r.total_max}）${r.partial ? '　※未評価の区分を除いて計算' : ''}</p>
+    <h5 style="margin:6px 0">区分ごとの計算</h5>
+    <div style="overflow-x:auto"><table><thead><tr><th>区分</th><th>評価者数</th><th>区分の平均（1〜4）</th><th>100点換算</th><th>合計への扱い</th></tr></thead><tbody>${secRows}</tbody></table></div>
+    <h5 style="margin:14px 0 6px">評価者ごとの計算</h5>
+    <p class="muted" style="font-size:12px;margin:0 0 6px">目標の平均 ＝ Σ（点×係数）÷ Σ係数。定性・現場は係数1の平均です。</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>区分</th><th>評価者</th><th>項目数</th><th>係数の合計</th><th>点（係数つき）の合計</th><th>評価者の平均</th></tr></thead><tbody>${evRows}</tbody></table></div>
+    ${itemTable}
+  </div>`;
+}
 // past が無ければ現在の評価期間、あれば過去の評価期間を表示する
 async function loadEvalCheck(past) {
   showMsg($('evalCheckMsg'), '');
@@ -1904,7 +1983,8 @@ async function loadEvalCheck(past) {
     $('evalPastBtn').classList.toggle('hidden', !!past);
     $('evalBackCurrentBtn').classList.toggle('hidden', !past);
     $('evalPastBox').classList.toggle('hidden', !past);
-    $('evalProgressSection').classList.toggle('hidden', !!past);
+    if (past && evalTabCur === 'progress') showEvalTab('result');
+    if (!past && !evalTabCur) showEvalTab('progress');
     $('evalPastSelect').innerHTML = ov.ended.map(p => `<option value="${esc(p)}" ${p === past ? 'selected' : ''}>${esc(p)}</option>`).join('');
     if (!past) {
       $('evalProgressSummary').textContent = !ov.has_open ? '評価期間が開始されていません。「次の評価期間を開始」を押してください。'
@@ -1912,9 +1992,12 @@ async function loadEvalCheck(past) {
       renderEvalMatrix(ov.targets);
     }
     $('evalResultTitle').textContent = `総合点${viewing ? `（${viewing}）` : ''}`;
-    if (!viewing) { $('evalCheckBody').innerHTML = ''; $('evalDetailBody').innerHTML = ''; $('evalPdfTarget').innerHTML = ''; return; }
+    if (!viewing) { $('evalCheckBody').innerHTML = ''; $('evalDetailBody').innerHTML = ''; $('evalPdfTarget').innerHTML = ''; $('evalResultDetail').innerHTML = ''; return; }
     const rows = await api('listEvalResults', { period: viewing }, '評価結果を集計しています');
     lastEvalRows = rows;
+    const cat = await api('listEvalItems', {}, '評価項目を読み込んでいます');
+    evalCheckItemMap = Object.fromEntries(cat.items.map(it => [String(it.item_id), it]));
+    $('evalResultDetail').innerHTML = rows.map(renderEvalPersonDetail).join('') || '';
     $('evalPdfTarget').innerHTML = rows.map(r => `<option value="${esc(r.user_id)}">${esc(r.name)}（${esc(r.user_id)}）</option>`).join('');
     const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} → ${(g.avg / 4 * 100).toFixed(1)}点 <span class="muted">（${g.count}名）</span>`;
     $('evalCheckBody').innerHTML = rows.map(r => `<tr>
@@ -1928,6 +2011,7 @@ async function loadEvalCheck(past) {
       <td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${d.items}</td><td>${d.avg.toFixed(2)}</td></tr>`));
     $('evalDetailBody').innerHTML = detailRows.join('') || '<tr><td colspan="5" class="muted">評価はまだありません</td></tr>';
   } catch (e) {
+    $('evalResultDetail').innerHTML = '';
     $('evalCheckBody').innerHTML = '';
     $('evalDetailBody').innerHTML = '';
     showMsg($('evalCheckMsg'), e.message);
