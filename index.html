@@ -1905,8 +1905,9 @@ async function printEvalReport(tid) {
   $('evalPdfArea').innerHTML = `
     <div class="rpt-head"><div class="t">評価シート　${esc(r.name)}（${esc(r.user_id)}）</div>
       <div class="s">評価期間：${esc(evalCheckPeriodName())}　／　担当店舗：${esc((r.stores || []).join('、')) || '―'}　／　出力日：${today}</div></div>
-    ${sections.map(secHtml).join('')}
+    ${sections.slice(0, 2).map(secHtml).join('')}
     <div class="pb"></div>
+    ${sections.slice(2).map(secHtml).join('')}
     <div class="sec">
       <div class="sec-bar">④ 平均取得率の計算</div>
       <table><thead><tr><th class="lft">区分</th><th>評価者の平均（1〜4）</th><th>100点換算</th><th>合計への寄与（点）</th><th>満点（点）</th></tr></thead>
