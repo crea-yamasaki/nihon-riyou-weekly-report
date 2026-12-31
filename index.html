@@ -629,9 +629,6 @@
     <div class="row" style="align-items:center;gap:10px;margin:6px 0 4px"><label class="lb" for="evalResultPerson" style="margin:0">対象者</label><select id="evalResultPerson" style="max-width:300px"></select></div>
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
     <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。目標は係数（掛け率）で重み付けした平均です（目標の平均 ＝ 点×係数の合計 ÷ 係数の合計）。定性・目標・現場を足した合計点（300点満点）を表示しています。</p>
-    <h3 class="section-h">計算の根拠（誰がどんな評価をしたか）</h3>
-    <div style="overflow-x:auto"><table><thead><tr><th>幹部</th><th>区分</th><th>評価者</th><th>評価項目数</th><th>評価者の平均点</th></tr></thead>
-      <tbody id="evalDetailBody"></tbody></table></div>
     <div id="evalResultDetail"></div>
     </div>
     <div id="evalSec_print" class="hidden">
@@ -2006,14 +2003,9 @@ function renderEvalResultView() {
   const rows = lastEvalRows || [];
   const r = rows.find(x => x.user_id === $('evalResultPerson').value) || rows[0];
   if (!r) {
-    $('evalDetailBody').innerHTML = '';
     $('evalResultDetail').innerHTML = '';
     return;
   }
-  const detailRows = (r.details || []).map(d => `<tr>
-      <td>${esc(r.name)}（${esc(r.user_id)}）</td><td>${EVAL_GROUP_LABEL[d.group]}</td>
-      <td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${d.items}</td><td>${d.avg.toFixed(2)}</td></tr>`);
-  $('evalDetailBody').innerHTML = detailRows.join('') || '<tr><td colspan="5" class="muted">評価はまだありません</td></tr>';
   $('evalResultDetail').innerHTML = renderEvalPersonDetail(r);
 }
 $('evalResultPerson').addEventListener('change', renderEvalResultView);
@@ -2040,7 +2032,7 @@ async function loadEvalCheck(past) {
       renderEvalMatrix(ov.targets);
     }
     $('evalResultTitle').textContent = `総合点${viewing ? `（${viewing}）` : ''}`;
-    if (!viewing) { $('evalDetailBody').innerHTML = ''; $('evalPdfTarget').innerHTML = ''; $('evalResultDetail').innerHTML = ''; return; }
+    if (!viewing) { $('evalPdfTarget').innerHTML = ''; $('evalResultDetail').innerHTML = ''; return; }
     const rows = await api('listEvalResults', { period: viewing }, '評価結果を集計しています');
     lastEvalRows = rows;
     const cat = await api('listEvalItems', {}, '評価項目を読み込んでいます');
@@ -2053,7 +2045,6 @@ async function loadEvalCheck(past) {
     renderEvalResultView();
   } catch (e) {
     $('evalResultDetail').innerHTML = '';
-    $('evalDetailBody').innerHTML = '';
     showMsg($('evalCheckMsg'), e.message);
   }
 }
