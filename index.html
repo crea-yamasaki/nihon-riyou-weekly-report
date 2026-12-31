@@ -1927,6 +1927,14 @@ function coefCalc(d, want) {
   });
   return { num, den, n, avg: den ? num / den : null };
 }
+// 点数表示：評価者の点の合計 / 満点（目標は係数つき）
+function pointsText(r, groups, want) {
+  let num = 0, den = 0;
+  (r.details || []).filter(d => groups.indexOf(d.group) >= 0).forEach(d => { const c = coefCalc(d, want); num += c.num; den += c.den; });
+  if (!den) return '―';
+  const fmt = v => Number.isInteger(v) ? String(v) : v.toFixed(2);
+  return `${fmt(num)} / ${fmt(4 * den)}点`;
+}
 function renderEvalPersonDetail(r) {
   const det = (r.details || []).slice().sort((a, b) => ['rep', 'peer', 'quant', 'store', 'self'].indexOf(a.group) - ['rep', 'peer', 'quant', 'store', 'self'].indexOf(b.group));
   const f = x => (x === null || x === undefined) ? '―' : x.toFixed(2);
@@ -1939,11 +1947,11 @@ function renderEvalPersonDetail(r) {
       <td>${isCrit ? c.den.toFixed(2) : '―'}</td><td>${isCrit ? c.num.toFixed(2) : c.num.toFixed(0)}</td><td><b>${f(c.avg)}</b></td></tr>`;
   }).join('') || '<tr><td colspan="6" class="muted">評価はまだありません</td></tr>';
   // 区分ごとの計算
-  const sec = (label, g, weighted) => `<tr><td>${label}</td><td>${g.count}名</td><td>${f(g.avg)}</td><td>${to100(g.avg)}</td><td>${weighted}</td></tr>`;
-  const secRows = sec('定性（管理者・幹部の平均）', r.qual, '合計点に加算') +
-    sec('目標（係数つき）', r.quant, '合計点に加算') +
-    sec('現場（店長）', r.field, '合計点に加算') +
-    sec('本人（参考・合計に入れない）', r.self, '―');
+  const sec = (label, g, pts, weighted) => `<tr><td>${label}</td><td>${g.count}名</td><td>${pts}</td><td>${to100(g.avg)}</td><td>${weighted}</td></tr>`;
+  const secRows = sec('定性（管理者・幹部の平均）', r.qual, pointsText(r, ['rep', 'peer'], '定性'), '合計点に加算') +
+    sec('目標（係数つき）', r.quant, pointsText(r, ['quant'], '基準'), '合計点に加算') +
+    sec('現場（店長）', r.field, pointsText(r, ['store'], '現場'), '合計点に加算') +
+    sec('本人（参考・合計に入れない）', r.self, pointsText(r, ['self'], '定性'), '―');
   // 目標の項目ごとの内訳（評価者の点と係数）
   const critIds = [...new Set(det.flatMap(d => Object.keys(d.scores || {})))]
     .filter(k => evalCheckItemMap[k] && evalCheckItemMap[k].kind === '基準')
@@ -1963,7 +1971,7 @@ function renderEvalPersonDetail(r) {
     <h4 style="margin:0 0 6px;font-size:17px">${esc(r.name)}（${esc(r.user_id)}）の計算</h4>
     <p style="font-size:14px;margin:0 0 10px"><b>合計点</b>：${evalFormula(r)}　（満点 ${r.total_max}）${r.partial ? '　※未評価の区分を除いて計算' : ''}</p>
     <h5 style="margin:6px 0">区分ごとの計算</h5>
-    <div style="overflow-x:auto"><table><thead><tr><th>区分</th><th>評価者数</th><th>区分の平均（1〜4）</th><th>100点換算</th><th>合計への扱い</th></tr></thead><tbody>${secRows}</tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>区分</th><th>評価者数</th><th>点数（合計／満点）</th><th>100点換算</th><th>合計への扱い</th></tr></thead><tbody>${secRows}</tbody></table></div>
     <h5 style="margin:14px 0 6px">評価者ごとの計算</h5>
     <p class="muted" style="font-size:12px;margin:0 0 6px">目標の平均 ＝ Σ（点×係数）÷ Σ係数。定性・現場は係数1の平均です。</p>
     <div style="overflow-x:auto"><table><thead><tr><th>区分</th><th>評価者</th><th>項目数</th><th>係数の合計</th><th>点（係数つき）の合計</th><th>評価者の平均</th></tr></thead><tbody>${evRows}</tbody></table></div>
@@ -1975,6 +1983,7 @@ function renderEvalResultView() {
   const rows = lastEvalRows || [];
   const r = rows.find(x => x.user_id === $('evalResultPerson').value) || rows[0];
   const cell = g => g.avg === null ? '<span class="muted">未評価</span>' : `${g.avg.toFixed(2)} → ${(g.avg / 4 * 100).toFixed(1)}点 <span class="muted">（${g.count}名）</span>`;
+  const cellP = (g, groups, want) => g.avg === null ? '<span class="muted">未評価</span>' : `${pointsText(r, groups, want)} → <b>${(g.avg / 4 * 100).toFixed(1)}点</b> <span class="muted">（${g.count}名）</span>`;
   if (!r) {
     $('evalCheckBody').innerHTML = '<tr><td colspan="7" class="muted">幹部が登録されていません</td></tr>';
     $('evalDetailBody').innerHTML = '';
@@ -1983,7 +1992,7 @@ function renderEvalResultView() {
   }
   $('evalCheckBody').innerHTML = `<tr>
       <td>${esc(r.name)}（${esc(r.user_id)}）</td>
-      <td>${cell(r.qual)}</td><td>${cell(r.quant)}</td><td>${cell(r.field)}</td><td>${cell(r.self)}</td>
+      <td>${cellP(r.qual, ['rep', 'peer'], '定性')}</td><td>${cellP(r.quant, ['quant'], '基準')}</td><td>${cellP(r.field, ['store'], '現場')}</td><td>${cell(r.self)}</td>
       <td><b>${r.total === null ? '―' : r.total.toFixed(1) + ' / ' + r.total_max}</b>${r.partial ? '<div class="muted" style="font-size:12px">未評価の区分を除いて計算</div>' : ''}</td>
       <td style="font-size:13px">${evalFormula(r)}</td>
     </tr>`;
