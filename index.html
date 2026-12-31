@@ -147,6 +147,20 @@
   #evalPdfArea th.ref, #evalPdfArea td.ref { background:#f2f2f2; color:#666; }
   #evalPdfArea .sec { page-break-inside:avoid; }
   #evalPdfArea th.no, #evalPdfArea td.no { width:14mm; }
+  #evalPdfArea .bar { height:7px; background:#E2E2E2; border:0.5pt solid #333; width:100%; }
+  #evalPdfArea .bar div { height:100%; }
+  #evalPdfArea .chart { border:0.6pt solid #333; padding:6px 10px; margin-top:6px; }
+  #evalPdfArea .chart h3 { margin:0 0 4px; }
+  #evalPdfArea .chartRow { display:flex; align-items:center; gap:8px; margin:4px 0; font-size:9pt; }
+  #evalPdfArea .chartRow .lbl { width:58mm; text-align:left; }
+  #evalPdfArea .chartRow .bar { flex:1; height:14px; }
+  #evalPdfArea .chartRow .val { width:44mm; font-weight:700; text-align:right; }
+  #evalPdfArea td.s4 { background:#23436B; color:#fff; font-weight:700; }
+  #evalPdfArea td.s3 { background:#C8C8C8; font-weight:700; }
+  #evalPdfArea td.s2 { background:#EFEFEF; }
+  #evalPdfArea td.s1 { background:#8B2635; color:#fff; font-weight:700; }
+  #evalPdfArea .legend { font-size:7.5pt; margin:4px 0 0; color:#333; }
+  #evalPdfArea .legend span { display:inline-block; padding:0 6px; margin-right:4px; }
   #evalPdfArea th.name, #evalPdfArea td.name { width:70mm; }
   @media print {
     html, body { height:auto !important; overflow:visible !important; background:#fff !important; }
@@ -1862,9 +1876,9 @@ async function printEvalReport(tid) {
       let num = 0, den = 0;
       ds.forEach(d => { const v = d.scores && d.scores[k]; if (v) { num += Number(v) * w; den += w; } });
       const avg = den ? num / den : null;
-      const cells = ds.map(d => `<td>${(d.scores && d.scores[k]) || '―'}</td>`).join('');
+      const cells = ds.map(d => { const v = d.scores && d.scores[k]; return v ? `<td class="s${Math.round(Number(v))}">${v}</td>` : '<td>―</td>'; }).join('');
       const selfCell = selfHead ? `<td class="ref">${(selfDet.scores && selfDet.scores[k]) || '―'}</td>` : '';
-      return `<tr><td class="no">${esc(it.no ?? '')}</td><td class="lft name">${esc(it.name ?? k)}</td>${sec.crit ? `<td>×${esc(w)}</td>` : ''}${cells}${selfCell}<td><b>${f1(avg)}</b></td></tr>`;
+      return `<tr><td class="no">${esc(it.no ?? '')}</td><td class="lft name">${esc(it.name ?? k)}</td>${sec.crit ? `<td>×${esc(w)}</td>` : ''}${cells}${selfCell}<td><b>${f1(avg)}</b>${avg === null ? '' : `<div class="bar"><div style="width:${(avg / 4 * 100).toFixed(1)}%;background:#23436B"></div></div>`}</td></tr>`;
     }).join('');
     const evAvg = ds.map(d => { const c = coefCalc(d, sec.want); return `<td>${f1(c.avg)}</td>`; }).join('');
     const sumRow = `<tr class="sum"><td></td><td class="lft">${sec.crit ? '評価者ごとの平均（係数つき）' : '評価者ごとの平均'}</td>${sec.crit ? '<td></td>' : ''}${evAvg}${selfHead ? '<td class="ref"></td>' : ''}<td>${f1(sec.res.avg)}</td></tr>`;
@@ -1878,10 +1892,16 @@ async function printEvalReport(tid) {
   };
   const totalRows = sections.map(sec => `<tr><td class="lft">${sec.title.replace(/^\d\. /, '')}</td><td>${sec.res.count}名</td><td>${f1(sec.res.avg)}</td><td>${sec.part === null || sec.part === undefined ? '―' : sec.part.toFixed(1)}</td></tr>`).join('');
   const today = new Date().toLocaleDateString('ja-JP');
+  const chartRow = (label, pct, val, color) => `<div class="chartRow"><div class="lbl">${label}</div><div class="bar"><div style="width:${Math.min(100, Math.max(0, pct)).toFixed(1)}%;background:${color}"></div></div><div class="val">${val}</div></div>`;
   const partsText = sections.map(sec => sec.part === null || sec.part === undefined ? null : `${sec.title.replace(/^\d\. /, '').replace(/（.*$/, '')} ${sec.part.toFixed(1)}`).filter(Boolean).join(' ＋ ');
   $('evalPdfArea').innerHTML = `
     <h1>評価レポート：${esc(r.name)}（${esc(r.user_id)}）</h1>
     <p class="meta">評価期間：${esc(evalCheckPeriodName())}　／　担当店舗：${esc((r.stores || []).join('、')) || '―'}　／　出力日：${today}</p>
+    <div class="chart"><h3>一目で見る（100点換算）</h3>
+      ${sections.map(sec => chartRow(sec.title.replace(/^\d\. /, '').replace(/（.*$/, ''), sec.res.avg === null ? 0 : sec.res.avg / 4 * 100, sec.res.avg === null ? '―' : `${to100(sec.res.avg)}点 / 100点`, '#23436B')).join('')}
+      ${chartRow('合計（300点満点）', r.total === null ? 0 : r.total / r.total_max * 100, r.total === null ? '―' : `${r.total.toFixed(1)} / ${r.total_max}点`, '#8B2635')}
+      <p class="legend">点の色：<span class="s4">4</span>青＝高い　<span class="s3">3</span>灰＝やや高い　<span class="s2">2</span>薄灰＝やや低い　<span class="s1">1</span>赤＝低い　／　バーの長さは満点に対する割合</p>
+    </div>
     ${sections.map(secHtml).join('')}
     <h3>4. 合計点の計算</h3>
     <table><thead><tr><th class="lft">区分</th><th>評価者数</th><th>区分の平均（1〜4）</th><th>100点換算（合計へ加算）</th></tr></thead>
