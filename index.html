@@ -1883,7 +1883,7 @@ async function printEvalReport(tid) {
       const avg = den ? num / den : null;
       const cells = ds.map(d => { const v = d.scores && d.scores[k]; return v ? `<td class="s${Math.round(Number(v))}">${v}</td>` : '<td>―</td>'; }).join('');
       const selfCell = selfHead ? `<td class="ref">${(selfDet.scores && selfDet.scores[k]) || '―'}</td>` : '';
-      return `<tr><td class="no">${esc(it.no ?? '')}</td><td class="lft name">${esc(it.name ?? k)}</td>${sec.crit ? `<td>×${esc(w)}</td>` : ''}${selfCell}${cells}<td class="avg"><b>${f1(avg)}</b>${avg === null ? '' : bar(avg / 4 * 100)}</td></tr>`;
+      return `<tr><td class="no">${esc(it.no ?? '')}</td><td class="lft name">${esc(it.name ?? k)}</td>${sec.crit ? `<td>×${esc(w)}</td>` : ''}${selfCell}${cells}<td class="avg"><b>${f1(avg)}</b></td></tr>`;
     }).join('');
     const evAvg = ds.map(d => { const c = coefCalc(d, sec.want); return `<td>${f1(c.avg)}</td>`; }).join('');
     const sumRow = `<tr class="sum"><td></td><td class="lft">評価者ごとの平均${sec.crit ? '（係数つき）' : ''}</td>${sec.crit ? '<td></td>' : ''}${selfHead ? '<td class="ref"></td>' : ''}${evAvg}<td class="avg"><b>${f1(sec.res.avg)}</b><div class="sub">${to100(sec.res.avg)}点</div></td></tr>`;
@@ -1921,6 +1921,13 @@ async function printEvalReport(tid) {
     </div>`;
   const area = $('evalPdfArea');
   area.style.display = 'block';
+  area.style.zoom = '1';
+  // 2ページ（1枚目・2枚目）に収まるよう、長い方のページに合わせて縮小（余白の多い4枚化を防ぐ）
+  const pbEl = area.querySelector('.pb');
+  const top0 = area.getBoundingClientRect().top;
+  const h1 = pbEl ? pbEl.getBoundingClientRect().top - top0 : area.offsetHeight;
+  const h2 = area.offsetHeight - h1;
+  area.style.zoom = String(Math.min(1, 900 / Math.max(h1, h2)));
   document.body.appendChild(area);
   window.addEventListener('afterprint', function clearPdf() {
     area.style.display = '';
@@ -1993,12 +2000,6 @@ function renderEvalPersonDetail(r) {
       <div style="font-size:26px;font-weight:700;color:var(--ink)">${g.avg === null ? '―' : (g.avg / 4 * 100).toFixed(1) + '点'}<span style="font-size:13px;color:var(--sub);font-weight:400"> / 100点</span></div>
       <div style="font-size:13px">点数 ${pointsText(r, groups, want)}　<span class="muted">（${g.count}名）</span></div>
       <div class="muted" style="font-size:12px">${note}</div></div>`;
-  const tiles = `<div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 4px">` +
-    tile('定性（管理者・幹部）', r.qual, ['rep', 'peer'], '定性', '合計点に加算') +
-    tile('目標（係数つき）', r.quant, ['quant'], '基準', '合計点に加算') +
-    tile('現場（店長）', r.field, ['store'], '現場', '合計点に加算') +
-    '</div>';
-  // 項目ごとの表（行＝項目、列＝評価者）
   const ptCell = (v, bg) => {
     const bgs = bg ? `background:${bg};` : '';
     if (v === undefined || v === null || v === '') return `<td class="muted" style="text-align:center;${bgs}">―</td>`;
@@ -2042,13 +2043,18 @@ function renderEvalPersonDetail(r) {
       <div style="font-size:30px;font-weight:700">${r.total === null ? '―' : r.total.toFixed(1)}<span style="font-size:15px;font-weight:400;color:var(--sub)"> / ${r.total_max}点</span></div>
       <div class="muted" style="font-size:13px">${evalFormula(r)}</div></div>
       ${r.partial ? '<div class="muted" style="font-size:12px">※未評価の区分を除いて計算</div>' : ''}`;
-  return `<div class="card" style="margin-top:20px;padding:20px">
-    <h4 style="margin:0 0 4px;font-size:18px">${esc(r.name)}（${esc(r.user_id)}）</h4>
-    ${sum}
-    ${tiles}
-    ${itemTable('定性評価（項目ごと）', ['rep', 'peer'], '定性', true)}
-    ${itemTable('目標評価（項目ごと・係数つき）', ['quant'], '基準', false)}
-    ${itemTable('現場評価（項目ごと）', ['store'], '現場', false)}
+  const secCard = (label, g, groups, want, title, selfCol) => `<div class="card" style="margin-top:14px;padding:18px">
+    <div style="margin-bottom:10px">${tile(label, g, groups, want, '合計点に加算')}</div>
+    ${itemTable(title, groups, want, selfCol)}
+  </div>`;
+  return `<div style="margin-top:20px">
+    <div class="card" style="padding:16px 20px">
+      <h4 style="margin:0 0 4px;font-size:18px">${esc(r.name)}（${esc(r.user_id)}）</h4>
+      ${sum}
+    </div>
+    ${secCard('定性（管理者・幹部）', r.qual, ['rep', 'peer'], '定性', '定性評価（項目ごと）', true)}
+    ${secCard('目標（係数つき）', r.quant, ['quant'], '基準', '目標評価（項目ごと・係数つき）', false)}
+    ${secCard('現場（店長）', r.field, ['store'], '現場', '現場評価（項目ごと）', false)}
   </div>`;
 }
 // 総合点：選んだ対象者の分だけ表示する
