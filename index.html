@@ -142,10 +142,16 @@
   #evalPdfArea tr { page-break-inside:avoid; }
   #evalPdfArea .formula { font-size:9pt; margin:8px 0 0; padding:6px 8px; border:0.6pt solid #333; }
   #evalPdfArea .note { font-size:7.5pt; color:#555; margin:6px 0 0; }
+  #evalPdfArea .calc { font-size:8.5pt; margin:4px 0 0; color:#111; }
+  #evalPdfArea .sub { font-size:7pt; font-weight:400; color:#555; }
+  #evalPdfArea th.ref, #evalPdfArea td.ref { background:#f2f2f2; color:#666; }
+  #evalPdfArea .sec { page-break-inside:avoid; }
+  #evalPdfArea th.no, #evalPdfArea td.no { width:14mm; }
+  #evalPdfArea th.name, #evalPdfArea td.name { width:70mm; }
   @media print {
-    body * { visibility:hidden; }
-    #evalPdfArea, #evalPdfArea * { visibility:visible; }
-    #evalPdfArea { display:block !important; position:absolute; left:0; top:0; }
+    html, body { height:auto !important; overflow:visible !important; background:#fff !important; }
+    body > *:not(#evalPdfArea) { display:none !important; }
+    #evalPdfArea { display:block !important; position:static; width:auto; }
     @page { size:A4 landscape; margin:8mm; }
   }
   .msg { padding:10px 14px; border:1px solid var(--line); margin-bottom:18px; font-size:14px; }
@@ -1831,48 +1837,70 @@ async function printEvalReport(tid) {
   const cat = await api('listEvalItems', {}, '評価項目を読み込んでいます');
   const byId = {};
   cat.items.forEach(it => { byId[it.item_id] = it; });
-  const kindLabel = k => k === '基準' ? '目標' : (k === '現場' ? '現場' : '定性');
-  const kindOrder = k => k === '基準' ? 1 : (k === '現場' ? 2 : 0);
+  const kindOf = k => (byId[k] && byId[k].kind) || '定性';
   const det = r.details || [];
-  const ids = new Set();
-  det.forEach(d => Object.keys(d.scores || {}).forEach(k => ids.add(k)));
-  const items = [...ids].map(id => byId[id] || { item_id: id, kind: '', no: '', name: id, group: '' })
-    .sort((a, b) => kindOrder(a.kind) - kindOrder(b.kind) || (Number(a.no) || 0) - (Number(b.no) || 0));
-  const GROUPS = ['rep', 'peer', 'quant', 'store', 'self'];
-  const groupHead = GROUPS.map(g => {
-    const n = det.filter(d => d.group === g).length;
-    return n ? `<th colspan="${n}">${EVAL_GROUP_LABEL[g]}</th>` : '';
-  }).join('');
-  const evalHead = det.map(d => `<th>${esc(d.name)}</th>`).join('');
-  const colgroup = `<colgroup><col style="width:12mm"><col style="width:10mm"><col style="width:58mm">${det.map(() => '<col>').join('')}</colgroup>`;
-  const itemRows = items.map(it => `<tr>
-    <td>${kindLabel(it.kind)}</td><td>${esc(it.no)}</td><td class="lft">${esc(it.name)}</td>
-    ${det.map(d => `<td>${d.scores && d.scores[it.item_id] ? d.scores[it.item_id] : '—'}</td>`).join('')}
-  </tr>`).join('');
-  const avgRow = `<tr class="sum"><td colspan="3" class="lft">評価者の平均点</td>${det.map(d => `<td>${d.avg.toFixed(2)}</td>`).join('')}</tr>`;
-  const pt = v => (v === null || v === undefined) ? '―' : v.toFixed(1);
-  const rowsDef = [
-    ['定性評価（管理者・幹部）', r.qual, r.parts.qual, true],
-    ['目標評価（記入者）', r.quant, r.parts.quant, true],
-    ['現場評価（店長）', r.field, r.parts.field, true],
-    ['本人（参考・得点に入れない）', r.self, null, false]
+  const selfDet = det.find(d => d.group === 'self');
+  const f1 = x => (x === null || x === undefined) ? '―' : x.toFixed(2);
+  const to100 = x => (x === null || x === undefined) ? '―' : (x / 4 * 100).toFixed(1);
+  const sections = [
+    { title: '1. 定性評価（管理者・幹部）', groups: ['rep', 'peer'], want: '定性', res: r.qual, part: r.parts.qual, crit: false },
+    { title: '2. 目標評価（記入者・係数つき）', groups: ['quant'], want: '基準', res: r.quant, part: r.parts.quant, crit: true },
+    { title: '3. 現場評価（店長）', groups: ['store'], want: '現場', res: r.field, part: r.parts.field, crit: false }
   ];
-  const gRows = rowsDef.map(([label, x, p, counted]) => `<tr><td class="lft">${label}</td><td>${x.count}名</td><td>${x.avg === null ? '未評価' : x.avg.toFixed(2)}</td><td>${pt(p)}</td><td>${counted ? pt(p) : '―'}</td></tr>`).join('')
-    + `<tr class="sum"><td class="lft">合計点</td><td></td><td></td><td></td><td>${r.total === null ? '―' : r.total.toFixed(1) + ' / ' + r.total_max}</td></tr>`;
+  const secHtml = sec => {
+    const ds = det.filter(d => sec.groups.indexOf(d.group) >= 0);
+    const ids = [...new Set(ds.flatMap(d => Object.keys(d.scores || {})))]
+      .filter(k => kindOf(k) === sec.want)
+      .sort((a, b) => (Number(byId[a] && byId[a].no) || 0) - (Number(byId[b] && byId[b].no) || 0));
+    if (!ds.length || !ids.length) return `<div class="sec"><h3>${sec.title}</h3><p class="calc">評価はまだありません</p></div>`;
+    const wOf = k => sec.crit ? Number((byId[k] && byId[k].coef) ?? 1) : 1;
+    const evHead = ds.map(d => `<th>${esc(d.name)}<br><span class="sub">${EVAL_GROUP_LABEL[d.group]}</span></th>`).join('');
+    const selfHead = (selfDet && !sec.crit) ? '<th class="ref">本人<br><span class="sub">参考・合計外</span></th>' : '';
+    const rows = ids.map(k => {
+      const it = byId[k] || {};
+      const w = wOf(k);
+      let num = 0, den = 0;
+      ds.forEach(d => { const v = d.scores && d.scores[k]; if (v) { num += Number(v) * w; den += w; } });
+      const avg = den ? num / den : null;
+      const cells = ds.map(d => `<td>${(d.scores && d.scores[k]) || '―'}</td>`).join('');
+      const selfCell = selfHead ? `<td class="ref">${(selfDet.scores && selfDet.scores[k]) || '―'}</td>` : '';
+      return `<tr><td class="no">${esc(it.no ?? '')}</td><td class="lft name">${esc(it.name ?? k)}</td>${sec.crit ? `<td>×${esc(w)}</td>` : ''}${cells}${selfCell}<td><b>${f1(avg)}</b></td></tr>`;
+    }).join('');
+    const evAvg = ds.map(d => { const c = coefCalc(d, sec.want); return `<td>${f1(c.avg)}</td>`; }).join('');
+    const sumRow = `<tr class="sum"><td></td><td class="lft">${sec.crit ? '評価者ごとの平均（係数つき）' : '評価者ごとの平均'}</td>${sec.crit ? '<td></td>' : ''}${evAvg}${selfHead ? '<td class="ref"></td>' : ''}<td>${f1(sec.res.avg)}</td></tr>`;
+    const calcText = sec.crit
+      ? `計算：（点×係数）の合計 ÷ 係数の合計 ＝ ${f1(sec.res.avg)}　→　100点換算 ＝ <b>${to100(sec.res.avg)}点</b>（${sec.res.count}名）`
+      : `計算：点の平均 ＝ ${f1(sec.res.avg)}　→　100点換算 ＝ <b>${to100(sec.res.avg)}点</b>（${sec.res.count}名）`;
+    return `<div class="sec"><h3>${sec.title}</h3>
+      <table><thead><tr><th class="no">No.</th><th class="lft name">評価項目</th>${sec.crit ? '<th>係数</th>' : ''}${evHead}${selfHead}<th>平均</th></tr></thead>
+      <tbody>${rows}${sumRow}</tbody></table>
+      <p class="calc">${calcText}</p></div>`;
+  };
+  const totalRows = sections.map(sec => `<tr><td class="lft">${sec.title.replace(/^\d\. /, '')}</td><td>${sec.res.count}名</td><td>${f1(sec.res.avg)}</td><td>${sec.part === null || sec.part === undefined ? '―' : sec.part.toFixed(1)}</td></tr>`).join('');
   const today = new Date().toLocaleDateString('ja-JP');
+  const partsText = sections.map(sec => sec.part === null || sec.part === undefined ? null : `${sec.title.replace(/^\d\. /, '').replace(/（.*$/, '')} ${sec.part.toFixed(1)}`).filter(Boolean).join(' ＋ ');
   $('evalPdfArea').innerHTML = `
     <h1>評価レポート：${esc(r.name)}（${esc(r.user_id)}）</h1>
-    <p class="meta">評価期間：${esc(evalCheckPeriodName())}　／　担当店舗：${esc(r.stores.join('、')) || '―'}　／　出力日：${today}</p>
-    <h3>1. 項目別の評価（誰が何点つけたか）</h3>
-    <table>${colgroup}<thead>
-      <tr><th rowspan="2">区分</th><th rowspan="2">No.</th><th rowspan="2">評価項目</th>${groupHead}</tr>
-      <tr>${evalHead}</tr>
-    </thead><tbody>${itemRows}${avgRow}</tbody></table>
-    <h3>2. 得点の計算</h3>
-    <table><thead><tr><th>区分</th><th>評価者数</th><th>平均点（1〜4）</th><th>100点換算</th><th>合計点への寄与</th></tr></thead>
-      <tbody>${gRows}</tbody></table>
-    <p class="formula"><b>計算式：</b>${evalFormula(r)}　／　<b>合計点：</b>${r.total === null ? '―' : r.total.toFixed(1)} / ${r.total_max}${r.partial ? '（未評価の区分を除いて計算）' : ''}</p>
-    <p class="note">各区分の平均点を100点に換算（平均 ÷ 4 × 100）し、定性・目標・現場を足して合計点（300点満点）とします。本人（参考）は合計点に含めていません。</p>`;
+    <p class="meta">評価期間：${esc(evalCheckPeriodName())}　／　担当店舗：${esc((r.stores || []).join('、')) || '―'}　／　出力日：${today}</p>
+    ${sections.map(secHtml).join('')}
+    <h3>4. 合計点の計算</h3>
+    <table><thead><tr><th class="lft">区分</th><th>評価者数</th><th>区分の平均（1〜4）</th><th>100点換算（合計へ加算）</th></tr></thead>
+      <tbody>${totalRows}<tr class="sum"><td class="lft">合計点</td><td></td><td></td><td>${r.total === null ? '―' : r.total.toFixed(1)} / ${r.total_max}点</td></tr></tbody></table>
+    <p class="formula"><b>計算式：</b>${partsText || '―'}　＝　<b>${r.total === null ? '―' : r.total.toFixed(1)}点</b>（満点 ${r.total_max}点）${r.partial ? '　※未評価の区分を除いて計算' : ''}</p>
+    <p class="note">各区分の点（目標は係数つき）の平均を100点に換算（平均 ÷ 4 × 100）し、定性・目標・現場を足して合計点（300点満点）としています。本人（参考）は合計点に含めていません。</p>`;
+  // 1ページに収まるよう縮小してから印刷
+  const area = $('evalPdfArea');
+  area.style.display = 'block';
+  area.style.zoom = '1';
+  const availPx = 725;
+  const h = area.scrollHeight;
+  area.style.zoom = h > availPx ? String(availPx / h) : '1';
+  document.body.appendChild(area);
+  window.addEventListener('afterprint', function clearPdf() {
+    area.style.display = '';
+    area.style.zoom = '';
+    window.removeEventListener('afterprint', clearPdf);
+  });
   window.print();
 }
 function evalCheckPeriodName() {
