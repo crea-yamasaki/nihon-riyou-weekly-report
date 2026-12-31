@@ -1936,46 +1936,71 @@ function pointsText(r, groups, want) {
   return `${fmt(num)} / ${fmt(4 * den)}点`;
 }
 function renderEvalPersonDetail(r) {
-  const det = (r.details || []).slice().sort((a, b) => ['rep', 'peer', 'quant', 'store', 'self'].indexOf(a.group) - ['rep', 'peer', 'quant', 'store', 'self'].indexOf(b.group));
-  const f = x => (x === null || x === undefined) ? '―' : x.toFixed(2);
-  const to100 = x => (x === null || x === undefined) ? '―' : (x / 4 * 100).toFixed(1) + '点';
-  // 評価者ごとの計算
-  const evRows = det.map(d => {
-    const c = coefCalc(d, EVAL_GROUP_WANT[d.group]);
-    const isCrit = EVAL_GROUP_WANT[d.group] === '基準';
-    return `<tr><td>${EVAL_GROUP_LABEL[d.group]}</td><td>${esc(d.name)}（${esc(d.user_id)}）</td><td>${c.n}</td>
-      <td>${isCrit ? c.den.toFixed(2) : '―'}</td><td>${isCrit ? c.num.toFixed(2) : c.num.toFixed(0)}</td><td><b>${f(c.avg)}</b></td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="muted">評価はまだありません</td></tr>';
-  // 区分ごとの計算
-  const sec = (label, g, pts, weighted) => `<tr><td>${label}</td><td>${g.count}名</td><td>${pts}</td><td>${to100(g.avg)}</td><td>${weighted}</td></tr>`;
-  const secRows = sec('定性（管理者・幹部の平均）', r.qual, pointsText(r, ['rep', 'peer'], '定性'), '合計点に加算') +
-    sec('目標（係数つき）', r.quant, pointsText(r, ['quant'], '基準'), '合計点に加算') +
-    sec('現場（店長）', r.field, pointsText(r, ['store'], '現場'), '合計点に加算') +
-    sec('本人（参考・合計に入れない）', r.self, pointsText(r, ['self'], '定性'), '―');
-  // 目標の項目ごとの内訳（評価者の点と係数）
-  const critIds = [...new Set(det.flatMap(d => Object.keys(d.scores || {})))]
-    .filter(k => evalCheckItemMap[k] && evalCheckItemMap[k].kind === '基準')
-    .sort((a, b) => (Number(evalCheckItemMap[a].no) || 0) - (Number(evalCheckItemMap[b].no) || 0));
-  const critDetRows = det.filter(d => d.group === 'quant');
-  const itemRows = critIds.map(k => {
-    const it = evalCheckItemMap[k];
-    const w = Number(it.coef ?? 1);
-    const per = critDetRows.map(d => (d.scores && d.scores[k]) ? `${esc(d.name)} ${d.scores[k]}点` : '―').join('、') || '―';
-    const vals = critDetRows.filter(d => d.scores && d.scores[k]).map(d => Number(d.scores[k]));
-    const avgPt = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-    return `<tr><td>${esc(it.no)}</td><td style="text-align:left">${esc(it.name)}</td><td>×${w}</td><td style="text-align:left">${per}</td><td>${avgPt === null ? '―' : (avgPt * w).toFixed(2)}</td></tr>`;
-  }).join('');
-  const itemTable = critIds.length ? `<h5 style="margin:14px 0 6px">目標評価の項目ごとの計算（点×係数）</h5>
-    <div style="overflow-x:auto"><table><thead><tr><th>No.</th><th>評価項目</th><th>係数</th><th>評価者の点</th><th>点×係数の平均</th></tr></thead><tbody>${itemRows}</tbody></table></div>` : '';
+  const f2 = x => (x === null || x === undefined) ? '―' : x.toFixed(2);
+  const kindOf = k => (evalCheckItemMap[k] && evalCheckItemMap[k].kind) || '定性';
+  const dets = r.details || [];
+  // 区分ごとの見出し（100点換算を大きく表示）
+  const tile = (label, g, groups, want, note) => `<div style="flex:1;min-width:200px;border:2px solid var(--blue);border-radius:var(--r);padding:12px 14px;background:var(--bg)">
+      <div style="font-size:13px;color:var(--sub)">${label}</div>
+      <div style="font-size:26px;font-weight:700;color:var(--ink)">${g.avg === null ? '―' : (g.avg / 4 * 100).toFixed(1) + '点'}<span style="font-size:13px;color:var(--sub);font-weight:400"> / 100点</span></div>
+      <div style="font-size:13px">点数 ${pointsText(r, groups, want)}　<span class="muted">（${g.count}名）</span></div>
+      <div class="muted" style="font-size:12px">${note}</div></div>`;
+  const tiles = `<div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 4px">` +
+    tile('定性（管理者・幹部）', r.qual, ['rep', 'peer'], '定性', '合計点に加算') +
+    tile('目標（係数つき）', r.quant, ['quant'], '基準', '合計点に加算') +
+    tile('現場（店長）', r.field, ['store'], '現場', '合計点に加算') +
+    '</div>';
+  // 項目ごとの表（行＝項目、列＝評価者）
+  const ptCell = (v, bg) => {
+    const bgs = bg ? `background:${bg};` : '';
+    if (v === undefined || v === null || v === '') return `<td class="muted" style="text-align:center;${bgs}">―</td>`;
+    const n = Number(v);
+    const color = n >= 4 ? 'var(--blue)' : (n <= 2 ? 'var(--red)' : 'var(--ink)');
+    return `<td style="text-align:center;font-weight:700;font-size:16px;color:${color};${bgs}">${n}</td>`;
+  };
+  const itemTable = (title, groups, want, selfCol) => {
+    const ds = dets.filter(d => groups.indexOf(d.group) >= 0);
+    const sd = selfCol ? dets.find(d => d.group === 'self') : null;
+    const ids = [...new Set(ds.flatMap(d => Object.keys(d.scores || {})))]
+      .filter(k => kindOf(k) === want)
+      .sort((a, b) => (Number(evalCheckItemMap[a] && evalCheckItemMap[a].no) || 0) - (Number(evalCheckItemMap[b] && evalCheckItemMap[b].no) || 0));
+    const head = `<h4 style="margin:22px 0 8px;font-size:16px;border-left:6px solid var(--red);padding-left:8px">${title}</h4>`;
+    if (!ids.length) return head + '<p class="muted" style="font-size:13px">評価はまだありません</p>';
+    const isCrit = want === '基準';
+    const evHead = ds.map(d => `<th style="text-align:center;min-width:64px">${esc(d.name)}<div class="muted" style="font-size:11px;font-weight:400">${EVAL_GROUP_LABEL[d.group]}</div></th>`).join('');
+    const rowsHtml = ids.map(k => {
+      const it = evalCheckItemMap[k] || {};
+      const w = isCrit ? Number(it.coef ?? 1) : 1;
+      let num = 0, den = 0;
+      ds.forEach(d => { const v = d.scores && d.scores[k]; if (v !== undefined && v !== null && v !== '') { num += Number(v) * w; den += w; } });
+      const avg = den ? num / den : null;
+      return `<tr style="border-top:1px solid var(--soft)">
+        <td style="text-align:center;font-weight:700">${esc(it.no ?? '')}</td>
+        <td style="text-align:left;font-size:14px">${esc(it.name ?? k)}${isCrit ? `<div style="margin-top:4px"><span style="background:var(--red);color:#fff;font-size:12px;padding:1px 8px;border-radius:var(--r)">係数 ×${esc(w)}</span></div>` : ''}</td>
+        ${ds.map(d => ptCell(d.scores && d.scores[k])).join('')}
+        ${sd ? ptCell(sd.scores && sd.scores[k], 'var(--panel)') : ''}
+        <td style="text-align:center;background:var(--tint)"><b style="font-size:16px">${avg === null ? '―' : avg.toFixed(2)}</b><div class="muted" style="font-size:11px">${avg === null ? '' : (avg / 4 * 100).toFixed(1) + '点'}</div></td>
+      </tr>`;
+    }).join('');
+    // 評価者ごとの平均（区分全体）
+    const evAvg = ds.map(d => { const c = coefCalc(d, want); return `<td style="text-align:center"><b>${f2(c.avg)}</b></td>`; }).join('');
+    const foot = `<tr style="border-top:2px solid var(--ink)"><td></td><td style="text-align:left;font-weight:700">評価者の平均</td>${evAvg}${sd ? '<td style="background:var(--panel)"></td>' : ''}<td style="text-align:center;background:var(--tint)"><b>${(() => { const g = want === '定性' ? r.qual : want === '基準' ? r.quant : r.field; return g.avg === null ? '―' : (g.avg / 4 * 100).toFixed(1) + '点'; })()}</b></td></tr>`;
+    return head + `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">
+      <thead><tr style="border-bottom:2px solid var(--ink)"><th style="width:44px">No.</th><th style="text-align:left">評価項目</th>${evHead}${sd ? '<th style="text-align:center;background:var(--panel)">本人<div class="muted" style="font-size:11px;font-weight:400">参考</div></th>' : ''}<th style="text-align:center;background:var(--tint)">平均<div style="font-size:11px;font-weight:400">（点／100点）</div></th></tr></thead>
+      <tbody>${rowsHtml}${foot}</tbody></table></div>
+      ${isCrit ? '<p class="muted" style="font-size:12px;margin:6px 0 0">平均 ＝ Σ（点×係数）÷ Σ係数（係数1の項目は通常の平均）</p>' : ''}`;
+  };
+  const sum = `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <div style="font-size:30px;font-weight:700">${r.total === null ? '―' : r.total.toFixed(1)}<span style="font-size:15px;font-weight:400;color:var(--sub)"> / ${r.total_max}点</span></div>
+      <div class="muted" style="font-size:13px">${evalFormula(r)}</div></div>
+      ${r.partial ? '<div class="muted" style="font-size:12px">※未評価の区分を除いて計算</div>' : ''}`;
   return `<div class="card" style="margin-top:20px;padding:20px">
-    <h4 style="margin:0 0 6px;font-size:17px">${esc(r.name)}（${esc(r.user_id)}）の計算</h4>
-    <p style="font-size:14px;margin:0 0 10px"><b>合計点</b>：${evalFormula(r)}　（満点 ${r.total_max}）${r.partial ? '　※未評価の区分を除いて計算' : ''}</p>
-    <h5 style="margin:6px 0">区分ごとの計算</h5>
-    <div style="overflow-x:auto"><table><thead><tr><th>区分</th><th>評価者数</th><th>点数（合計／満点）</th><th>100点換算</th><th>合計への扱い</th></tr></thead><tbody>${secRows}</tbody></table></div>
-    <h5 style="margin:14px 0 6px">評価者ごとの計算</h5>
-    <p class="muted" style="font-size:12px;margin:0 0 6px">目標の平均 ＝ Σ（点×係数）÷ Σ係数。定性・現場は係数1の平均です。</p>
-    <div style="overflow-x:auto"><table><thead><tr><th>区分</th><th>評価者</th><th>項目数</th><th>係数の合計</th><th>点（係数つき）の合計</th><th>評価者の平均</th></tr></thead><tbody>${evRows}</tbody></table></div>
-    ${itemTable}
+    <h4 style="margin:0 0 4px;font-size:18px">${esc(r.name)}（${esc(r.user_id)}）</h4>
+    ${sum}
+    ${tiles}
+    ${itemTable('定性評価（項目ごと）', ['rep', 'peer'], '定性', true)}
+    ${itemTable('目標評価（項目ごと・係数つき）', ['quant'], '基準', false)}
+    ${itemTable('現場評価（項目ごと）', ['store'], '現場', false)}
   </div>`;
 }
 // 総合点：選んだ対象者の分だけ表示する
