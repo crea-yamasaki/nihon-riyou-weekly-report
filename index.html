@@ -130,11 +130,12 @@
   #evalProgressTable th:first-child, #evalProgressTable td:first-child { text-align:left; width:19%; }
   #evalProgressTable th:last-child, #evalProgressTable td:last-child { width:7%; }
   #evalPdfArea { display:none; width:194mm; font-size:8.5pt; color:#111; font-family:inherit; }
-  #evalPdfArea .rpt-head { background:#111; color:#fff; padding:8px 12px; border-bottom:3px solid #8B2635; }
-  #evalPdfArea .rpt-head .t { font-size:14pt; font-weight:700; }
-  #evalPdfArea .rpt-head .s { font-size:8pt; margin-top:2px; color:#ddd; }
+  #evalPdfArea, #evalPdfArea * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  #evalPdfArea .rpt-head { padding:4px 2px 8px; border-bottom:3px solid #111; }
+  #evalPdfArea .rpt-head .t { font-size:15pt; font-weight:700; color:#111; }
+  #evalPdfArea .rpt-head .s { font-size:8.5pt; margin-top:3px; color:#333; }
   #evalPdfArea .sec { margin-top:10px; page-break-inside:avoid; }
-  #evalPdfArea .sec-bar { background:#23436B; color:#fff; font-weight:700; font-size:10.5pt; padding:4px 10px; border-radius:3px; }
+  #evalPdfArea .sec-bar { color:#23436B; font-weight:700; font-size:11pt; padding:4px 2px; border-bottom:2px solid #23436B; }
   #evalPdfArea .formula-line { font-size:7.5pt; color:#555; margin:4px 2px; }
   #evalPdfArea table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:8pt; margin-top:4px; }
   #evalPdfArea th, #evalPdfArea td { border:0.5pt solid #999; padding:2px 3px; text-align:center; vertical-align:middle; overflow-wrap:anywhere; }
@@ -145,26 +146,24 @@
   #evalPdfArea th.name, #evalPdfArea td.name { width:44mm; }
   #evalPdfArea th.avg, #evalPdfArea td.avg { width:22mm; background:#E2E2E2; }
   #evalPdfArea tr.sum td { font-weight:700; background:#F5F5F5; }
-  #evalPdfArea td.avg .bar { height:5px; background:#E2E2E2; border:0.4pt solid #999; margin-top:2px; }
-  #evalPdfArea td.avg .bar div { height:100%; background:#23436B; }
-  #evalPdfArea td.s4 { background:#23436B; color:#fff; font-weight:700; }
-  #evalPdfArea td.s3 { background:#C8C8C8; font-weight:700; }
-  #evalPdfArea td.s2 { background:#EFEFEF; }
-  #evalPdfArea td.s1 { background:#8B2635; color:#fff; font-weight:700; }
+  #evalPdfArea td.avg svg.bar { display:block; margin-top:2px; }
+  #evalPdfArea td.s4 { background:#9DB4D3; color:#111; font-weight:700; }
+  #evalPdfArea td.s3 { background:#C4C4C4; color:#111; font-weight:700; }
+  #evalPdfArea td.s2 { color:#555; }
+  #evalPdfArea td.s1 { background:#D39EA7; color:#111; font-weight:700; }
   #evalPdfArea th.ref, #evalPdfArea td.ref { background:#F7F7F7; color:#666; }
   #evalPdfArea .calc { font-size:8pt; margin:4px 2px 0; }
   #evalPdfArea .pb { page-break-before:always; height:0; }
   #evalPdfArea .donuts { display:flex; justify-content:space-around; margin-top:10px; }
   #evalPdfArea .donut { width:40mm; text-align:center; }
-  #evalPdfArea .ring { width:30mm; height:30mm; border-radius:50%; margin:0 auto; position:relative; }
-  #evalPdfArea .hole { position:absolute; left:4.5mm; top:4.5mm; right:4.5mm; bottom:4.5mm; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:10pt; }
+  #evalPdfArea .donut svg { display:block; margin:0 auto; }
   #evalPdfArea .dl { font-weight:700; margin-top:4px; font-size:8.5pt; }
   #evalPdfArea .dsub { font-size:7pt; color:#555; }
-  #evalPdfArea .result-box { background:#111; color:#fff; border-radius:4px; padding:12px 14px; margin-top:6px; }
-  #evalPdfArea .result-box .rl { font-size:9pt; color:#ddd; }
-  #evalPdfArea .result-box .rv { font-size:26pt; font-weight:700; }
-  #evalPdfArea .result-box .rv span { font-size:11pt; font-weight:400; color:#ddd; }
-  #evalPdfArea .result-box .rf { font-size:8.5pt; margin-top:4px; color:#eee; }
+  #evalPdfArea .result-box { border:2.5px solid #111; border-radius:4px; padding:12px 14px; margin-top:6px; }
+  #evalPdfArea .result-box .rl { font-size:9.5pt; color:#333; font-weight:700; }
+  #evalPdfArea .result-box .rv { font-size:26pt; font-weight:700; color:#8B2635; }
+  #evalPdfArea .result-box .rv span { font-size:11pt; font-weight:400; color:#111; }
+  #evalPdfArea .result-box .rf { font-size:8.5pt; margin-top:4px; color:#111; }
   #evalPdfArea .note { font-size:7.5pt; color:#555; margin:8px 2px 0; }
   @media print {
     html, body { height:auto !important; overflow:visible !important; background:#fff !important; }
@@ -1884,7 +1883,7 @@ async function printEvalReport(tid) {
       const avg = den ? num / den : null;
       const cells = ds.map(d => { const v = d.scores && d.scores[k]; return v ? `<td class="s${Math.round(Number(v))}">${v}</td>` : '<td>―</td>'; }).join('');
       const selfCell = selfHead ? `<td class="ref">${(selfDet.scores && selfDet.scores[k]) || '―'}</td>` : '';
-      return `<tr><td class="no">${esc(it.no ?? '')}</td><td class="lft name">${esc(it.name ?? k)}</td>${sec.crit ? `<td>×${esc(w)}</td>` : ''}${selfCell}${cells}<td class="avg"><b>${f1(avg)}</b>${avg === null ? '' : `<div class="bar"><div style="width:${pct(avg / 4 * 100)}%"></div></div>`}</td></tr>`;
+      return `<tr><td class="no">${esc(it.no ?? '')}</td><td class="lft name">${esc(it.name ?? k)}</td>${sec.crit ? `<td>×${esc(w)}</td>` : ''}${selfCell}${cells}<td class="avg"><b>${f1(avg)}</b>${avg === null ? '' : bar(avg / 4 * 100)}</td></tr>`;
     }).join('');
     const evAvg = ds.map(d => { const c = coefCalc(d, sec.want); return `<td>${f1(c.avg)}</td>`; }).join('');
     const sumRow = `<tr class="sum"><td></td><td class="lft">評価者ごとの平均${sec.crit ? '（係数つき）' : ''}</td>${sec.crit ? '<td></td>' : ''}${selfHead ? '<td class="ref"></td>' : ''}${evAvg}<td class="avg"><b>${f1(sec.res.avg)}</b><div class="sub">${to100(sec.res.avg)}点</div></td></tr>`;
@@ -1896,7 +1895,8 @@ async function printEvalReport(tid) {
       <tbody>${rows}${sumRow}</tbody></table>
       <p class="calc">結果：区分の平均 <b>${f1(sec.res.avg)}</b> → 100点換算 <b>${to100(sec.res.avg)}点</b>（評価者${sec.res.count}名）</p></div>`;
   };
-  const donut = (label, p, val, sub) => `<div class="donut"><div class="ring" style="background:conic-gradient(#23436B ${pct(p).toFixed(1)}%, #E2E2E2 0)"><div class="hole">${val}</div></div><div class="dl">${label}</div><div class="dsub">${sub}</div></div>`;
+  const bar = p => `<svg class="bar" width="100%" height="6" viewBox="0 0 100 6" preserveAspectRatio="none"><rect x="0" y="0" width="100" height="6" fill="#D6D6D6"/><rect x="0" y="0" width="${pct(p).toFixed(1)}" height="6" fill="#23436B"/></svg>`;
+  const donut = (label, p, val, sub) => `<div class="donut"><svg width="30mm" height="30mm" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#D6D6D6" stroke-width="3.4"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#23436B" stroke-width="3.4" stroke-dasharray="${pct(p).toFixed(1)} 100" transform="rotate(-90 18 18)"/><text x="18" y="20.6" text-anchor="middle" font-size="6.5" font-weight="700" fill="#111">${val}</text></svg><div class="dl">${label}</div><div class="dsub">${sub}</div></div>`;
   const rateRows = sections.map(sec => `<tr><td class="lft">${sec.no} ${sec.title.replace(/（.*$/, '')}</td><td>${f1(sec.res.avg)}</td><td>${to100(sec.res.avg)}</td><td>${sec.part === null || sec.part === undefined ? '―' : sec.part.toFixed(1)}</td><td>100</td></tr>`).join('');
   const today = new Date().toLocaleDateString('ja-JP');
   const partsText = sections.map(sec => sec.part === null || sec.part === undefined ? null : `${sec.title.replace(/（.*$/, '')} ${sec.part.toFixed(1)}`).filter(Boolean).join(' ＋ ');
