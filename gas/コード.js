@@ -587,7 +587,7 @@ function seedRandomEvals_() {
 }
 
 // ===== 評価の確認：N2ごとの評価を、定性・定量・現場の3区分で合算 =====
-// 各評価者の点＝その人が付けた項目の平均（1〜4）。区分ごとに平均し、区分を100点に換算して合計する（300点満点）
+// 各評価者の点＝その人が付けた項目の平均（1〜4）。区分ごとに平均し、区分を100点に換算。定性70%・目標20%・現場10%で合計する（満点100点）
 function scoresOf_(raw) {
   let stored = {};
   if (txt_(raw)) { try { stored = JSON.parse(txt_(raw)) || {}; } catch (e) { stored = {}; } }
@@ -663,8 +663,11 @@ function listEvalResults_(req) {
     const self = stat(groups.self);
     const to100 = function (s) { return s.avg === null ? null : s.avg / 4 * 100; };
     const parts = { qual: to100(qual), quant: to100(quant), field: to100(field) };
+    // 配分：定性70%・目標20%・現場10%（満点100点）。未評価の区分があれば、残りの配分を100%として按分する
+    const W = { qual: 0.7, quant: 0.2, field: 0.1 };
     const avail = requiredKeys.filter(function (k) { return parts[k] !== null; });
-    const total = avail.length ? avail.reduce(function (a, k) { return a + parts[k]; }, 0) : null;
+    const sumW = avail.reduce(function (a, k) { return a + W[k]; }, 0);
+    const total = avail.length ? avail.reduce(function (a, k) { return a + parts[k] * W[k] / sumW; }, 0) : null;
     return {
       user_id: tid, name: txt_(t.name), stores: myStores,
       qual: qual, quant: quant, field: field, self: self,
@@ -675,7 +678,7 @@ function listEvalResults_(req) {
       }),
       parts: parts,
       total: total,
-      total_max: requiredKeys.length * 100,
+      total_max: 100,
       partial: avail.length > 0 && avail.length < requiredKeys.length
     };
   });

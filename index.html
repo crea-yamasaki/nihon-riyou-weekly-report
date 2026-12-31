@@ -258,6 +258,11 @@
   .guide-table th, .guide-table td { padding:10px 10px; border-bottom:1px solid var(--soft); text-align:left; vertical-align:top; font-size:14px; line-height:1.6; }
   .guide-table th { font-weight:500; color:var(--sub); font-size:13px; }
   .guide-steps { padding-left:1.4em; font-size:14px; line-height:1.9; margin:6px 0; }
+  .guide-sub { font-size:15px; margin:18px 0 8px; color:var(--ink); border-left:4px solid var(--red); padding-left:8px; }
+  .guide-table tr.guide-sum td { font-weight:700; background:var(--tint); }
+  .guide-bar { display:flex; height:46px; border:1px solid var(--ink); margin:12px 0 4px; }
+  .guide-bar div { display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; }
+  .gb-q { background:var(--blue); } .gb-c { background:var(--red); } .gb-f { background:var(--sub); }
   .guide-formula { margin:14px 0; padding:14px 16px; border:1px solid var(--soft); background:var(--tint); font-size:14px; line-height:2; }
   .flow { display:grid; grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr); align-items:stretch; gap:6px; margin:12px 0; }
   .flow-box { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; padding:10px 6px; border:1px solid var(--blue); background:var(--panel); font-size:13px; line-height:1.4; text-align:center; }
@@ -560,7 +565,7 @@
       <div class="who-row"><div class="who-by"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 38 C28 16 38 12 50 12 C64 12 72 18 70 38 C66 30 60 26 50 26 C42 26 34 30 30 38 Z"/></svg>管理者</span><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>幹部</span></div><div class="who-arrow">→</div><div class="who-what">定性評価<small>10項目（1〜4点）</small></div><div class="who-arrow">→</div><div class="who-to"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>幹部</span></div></div>
       <div class="who-row"><div class="who-by"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M28 44 C26 18 38 10 50 10 C62 10 74 18 72 44 L76 88 C66 92 34 92 24 88 Z"/></svg>記入者</span></div><div class="who-arrow">→</div><div class="who-what">目標評価<small>評価対象に選ばれた項目</small></div><div class="who-arrow">→</div><div class="who-to"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>幹部</span></div></div>
       <div class="who-row"><div class="who-by"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M31 36 L30 22 L37 26 L40 12 L46 20 L52 10 L56 20 L63 14 L64 26 L71 24 L69 38 Z"/></svg>店長</span></div><div class="who-arrow">→</div><div class="who-what">現場評価<small>現場の項目（評価項目管理で作成）</small></div><div class="who-arrow">→</div><div class="who-to"><span class="who-p"><svg class="who-ico" viewBox="0 0 100 110" aria-hidden="true"><path d="M8 110 C8 84 24 74 50 74 C76 74 92 84 92 110 Z"/><rect x="42" y="58" width="16" height="20" rx="6"/><ellipse cx="50" cy="42" rx="19" ry="23"/><path d="M30 40 C26 14 40 6 52 8 C66 10 74 20 70 40 L68 30 C60 24 40 24 32 30 Z"/></svg>担当店舗の管理者(幹部)</span></div></div>
-      <div class="guide-formula">それぞれの得点（100点満点）を足した合計点（300点満点）を表示します。</div>
+      <div class="guide-formula">定性・目標・現場の得点（各100点満点）に配分（70%・20%・10%）を掛けて足した合計点（満点100点）を表示します。</div>
       <p class="guide-note">自己評価は、得点に入れません。面談で本人と周りの見方の違いを確認する参考にします。</p>
 
       <h3 class="section-h">2. 点数の付け方</h3>
@@ -580,12 +585,48 @@
         <li>評価者が、各項目に1〜4点を付けます。</li>
         <li>区分ごとに、評価者の点の平均を出します。目標評価は、各項目の点に係数（掛け率）を掛けてから平均します。</li>
         <li>平均を100点に換算します（平均 ÷ 4 × 100）。</li>
-        <li>定性・目標・現場の3つの得点を足します。これが合計点で、300点満点です。</li>
+        <li>定性・目標・現場の得点に、配分（定性70%・目標20%・現場10%）を掛けて足します。これが合計点で、満点は100点です。</li>
       </ol>
       <div class="guide-formula">
-        合計点 ＝ 定性の得点 ＋ 目標の得点 ＋ 現場の得点（各100点満点）<br>
+        合計点 ＝ 定性の得点×70% ＋ 目標の得点×20% ＋ 現場の得点×10%（満点100点）<br>
         目標の平均 ＝ （点 × 係数）の合計 ÷ 係数の合計　（係数は初期値1）
       </div>
+
+      <h4 class="guide-sub">配分のイメージ</h4>
+      <table class="guide-table">
+        <thead><tr><th>区分</th><th>配分</th><th>見るもの</th></tr></thead>
+        <tbody>
+          <tr><td>定性評価</td><td><b>70%</b></td><td>管理者・幹部による評価（10項目）</td></tr>
+          <tr><td>目標評価</td><td><b>20%</b></td><td>記入者による目標の達成（項目ごとの係数つき）</td></tr>
+          <tr><td>現場評価</td><td><b>10%</b></td><td>店長による現場の評価</td></tr>
+          <tr class="guide-sum"><td>合計</td><td><b>100%</b></td><td>満点100点</td></tr>
+        </tbody>
+      </table>
+      <div class="guide-bar" role="img" aria-label="定性70％、目標20％、現場10％の配分">
+        <div class="gb-q" style="width:70%">定性 70%</div><div class="gb-c" style="width:20%">目標 20%</div><div class="gb-f" style="width:10%">現場 10%</div>
+      </div>
+
+      <h4 class="guide-sub">計算の例（3つの評価がそろった場合）</h4>
+      <table class="guide-table">
+        <thead><tr><th>区分</th><th>100点換算</th><th>配分</th><th>合計に入る点</th></tr></thead>
+        <tbody>
+          <tr><td>定性</td><td>87.5点</td><td>× 70%</td><td>61.3点</td></tr>
+          <tr><td>目標</td><td>80.0点</td><td>× 20%</td><td>16.0点</td></tr>
+          <tr><td>現場</td><td>75.0点</td><td>× 10%</td><td>7.5点</td></tr>
+          <tr class="guide-sum"><td>合計</td><td></td><td></td><td><b>84.8点</b>（満点100点）</td></tr>
+        </tbody>
+      </table>
+
+      <h4 class="guide-sub">現場評価がない場合</h4>
+      <p class="guide-note">現場の配分10%は外し、残りの定性70%・目標20%を合わせて100%として計算します（70÷90、20÷90）。</p>
+      <table class="guide-table">
+        <thead><tr><th>区分</th><th>100点換算</th><th>配分</th><th>合計に入る点</th></tr></thead>
+        <tbody>
+          <tr><td>定性</td><td>87.5点</td><td>× 70÷90</td><td>68.1点</td></tr>
+          <tr><td>目標</td><td>80.0点</td><td>× 20÷90</td><td>17.8点</td></tr>
+          <tr class="guide-sum"><td>合計</td><td></td><td></td><td><b>85.8点</b>（満点100点）</td></tr>
+        </tbody>
+      </table>
 
       <h3 class="section-h">4. 定性評価（10項目）</h3>
       <table class="guide-table">
@@ -651,7 +692,7 @@
     <div id="evalSec_result" class="hidden">
     <div class="row" style="align-items:center;justify-content:flex-end;gap:10px;margin:6px 0 4px"><label class="lb" for="evalResultPerson" style="margin:0">対象者</label><select id="evalResultPerson" style="max-width:300px"></select></div>
     <h3 class="section-h" id="evalResultTitle">総合点</h3>
-    <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。目標は係数（掛け率）で重み付けした平均です（目標の平均 ＝ 点×係数の合計 ÷ 係数の合計）。定性・目標・現場を足した合計点（300点満点）を表示しています。</p>
+    <p class="muted" style="font-size:13px">区分ごとに評価者の点の平均を出し、100点に換算します。目標は係数（掛け率）で重み付けした平均です（目標の平均 ＝ 点×係数の合計 ÷ 係数の合計）。定性70%・目標20%・現場10%の配分で合計点（100点満点）を表示しています。</p>
     <div id="evalResultDetail"></div>
     </div>
     <div id="evalSec_print" class="hidden">
@@ -1865,9 +1906,9 @@ async function printEvalReport(tid) {
   const to100 = x => (x === null || x === undefined) ? '―' : (x / 4 * 100).toFixed(1);
   const pct = x => (x === null || x === undefined) ? 0 : Math.min(100, Math.max(0, x));
   const sections = [
-    { no: '①', title: '定性評価（管理者・幹部）', groups: ['rep', 'peer'], want: '定性', res: r.qual, part: r.parts.qual, crit: false },
-    { no: '②', title: '目標評価（記入者・係数つき）', groups: ['quant'], want: '基準', res: r.quant, part: r.parts.quant, crit: true },
-    { no: '③', title: '現場評価（店長）', groups: ['store'], want: '現場', res: r.field, part: r.parts.field, crit: false }
+    { no: '①', title: '定性評価（管理者・幹部）', groups: ['rep', 'peer'], want: '定性', res: r.qual, part: r.parts.qual, crit: false, k: 'qual' },
+    { no: '②', title: '目標評価（記入者・係数つき）', groups: ['quant'], want: '基準', res: r.quant, part: r.parts.quant, crit: true, k: 'quant' },
+    { no: '③', title: '現場評価（店長）', groups: ['store'], want: '現場', res: r.field, part: r.parts.field, crit: false, k: 'field' }
   ];
   const secHtml = sec => {
     const ds = det.filter(d => sec.groups.indexOf(d.group) >= 0);
@@ -1901,9 +1942,14 @@ async function printEvalReport(tid) {
   };
   const bar = p => `<svg class="bar" width="100%" height="6" viewBox="0 0 100 6" preserveAspectRatio="none"><rect x="0" y="0" width="100" height="6" fill="#D6D6D6"/><rect x="0" y="0" width="${pct(p).toFixed(1)}" height="6" fill="#23436B"/></svg>`;
   const donut = (label, p, val, sub) => `<div class="donut"><svg width="30mm" height="30mm" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#D6D6D6" stroke-width="3.4"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#23436B" stroke-width="3.4" stroke-dasharray="${pct(p).toFixed(1)} 100" transform="rotate(-90 18 18)"/><text x="18" y="20.6" text-anchor="middle" font-size="6.5" font-weight="700" fill="#111">${val}</text></svg><div class="dl">${label}</div><div class="dsub">${sub}</div></div>`;
-  const rateRows = sections.map(sec => `<tr><td class="lft">${sec.no} ${sec.title.replace(/（.*$/, '')}</td><td>${f1(sec.res.avg)}</td><td>${to100(sec.res.avg)}</td><td>${sec.part === null || sec.part === undefined ? '―' : sec.part.toFixed(1)}</td><td>100</td></tr>`).join('');
+  const info = evalWeightInfo(r);
+  const pctOf = k => (info.eff[k] * 100).toFixed(info.present.length < 3 ? 1 : 0);
+  const rateRows = sections.map(sec => {
+    const on = info.present.indexOf(sec.k) >= 0;
+    const c = on ? sec.part * info.eff[sec.k] : null;
+    return `<tr><td class="lft">${sec.no} ${sec.title.replace(/（.*$/, '')}</td><td>${f1(sec.res.avg)}</td><td>${to100(sec.res.avg)}</td><td>${on ? pctOf(sec.k) + '%' : '―'}</td><td>${c === null ? '―' : c.toFixed(1)}</td><td>100</td></tr>`;
+  }).join('');
   const today = new Date().toLocaleDateString('ja-JP');
-  const partsText = sections.map(sec => sec.part === null || sec.part === undefined ? null : `${sec.title.replace(/（.*$/, '')} ${sec.part.toFixed(1)}`).filter(Boolean).join(' ＋ ');
   const donuts = sections.map(sec => donut(sec.title.replace(/（.*$/, ''), sec.res.avg === null ? 0 : sec.res.avg / 4 * 100, sec.res.avg === null ? '―' : to100(sec.res.avg), '100点換算')).join('')
     + donut('合計', r.total === null ? 0 : r.total / r.total_max * 100, r.total === null ? '―' : r.total.toFixed(1), `満点 ${r.total_max}点`);
   $('evalPdfArea').innerHTML = `
@@ -1914,15 +1960,15 @@ async function printEvalReport(tid) {
     ${sections.slice(2).map(secHtml).join('')}
     <div class="sec">
       <div class="sec-bar">④ 平均取得率の計算</div>
-      <table><thead><tr><th class="lft">区分</th><th>評価者の平均（1〜4）</th><th>100点換算</th><th>合計への寄与（点）</th><th>満点（点）</th></tr></thead>
-        <tbody>${rateRows}<tr class="sum"><td class="lft">合計</td><td></td><td></td><td>${r.total === null ? '―' : r.total.toFixed(1)}</td><td>${r.total_max}</td></tr></tbody></table>
+      <table><thead><tr><th class="lft">区分</th><th>評価者の平均（1〜4）</th><th>100点換算</th><th>配分</th><th>合計への寄与（点）</th><th>満点（点）</th></tr></thead>
+        <tbody>${rateRows}<tr class="sum"><td class="lft">合計</td><td></td><td></td><td>100%</td><td>${r.total === null ? '―' : r.total.toFixed(1)}</td><td>${r.total_max}</td></tr></tbody></table>
       <div class="donuts">${donuts}</div>
     </div>
     <div class="sec">
       <div class="sec-bar">⑤ 評価結果（自動生成）</div>
       <div class="result-box"><div class="rl">合計点</div><div class="rv">${r.total === null ? '―' : r.total.toFixed(1)}<span> / ${r.total_max}点</span></div>
-        <div class="rf">${partsText ? `${partsText} ＝ ${r.total.toFixed(1)}点` : '―'}${r.partial ? '　※未評価の区分を除いて計算' : ''}</div></div>
-      <p class="note">各区分は評価者ごとの平均を100点に換算し、定性・目標・現場を足して合計点（300点満点）としています。本人（参考）は合計点に含めていません。目標は係数で重み付けしています。</p>
+        <div class="rf">${evalFormula(r)}</div></div>
+      <p class="note">各区分は評価者ごとの平均を100点に換算し、配分（定性70%・目標20%・現場10%）を掛けて足した合計点（満点100点）です。本人（参考）は合計点に含めていません。目標は係数で重み付けしています。</p>
     </div>`;
   const area = $('evalPdfArea');
   area.style.display = 'block';
@@ -1951,11 +1997,23 @@ $('evalPdfBtn').addEventListener('click', async () => {
 
 // 計算根拠の式（例：3.25×40% + 2.50×20% + 3.00×40% = 3.05）
 // 計算根拠の式（例：定性 83.3 ＋ 定量 75.0 ＋ 現場 66.7 ＝ 225.0）
+// 配分（定性70%・目標20%・現場10%・満点100点）。未評価の区分があれば残りの配分で按分する
+const EVAL_WEIGHTS = { qual: 0.7, quant: 0.2, field: 0.1 };
+function evalWeightInfo(r) {
+  const keys = ['qual', 'quant', 'field'];
+  const present = keys.filter(k => r.parts && r.parts[k] !== null && r.parts[k] !== undefined);
+  const sumW = present.reduce((a, k) => a + EVAL_WEIGHTS[k], 0);
+  const eff = {};
+  present.forEach(k => { eff[k] = EVAL_WEIGHTS[k] / sumW; });
+  return { present, eff, sumW };
+}
 function evalFormula(r) {
-  const parts = [['定性', r.parts.qual], ['目標', r.parts.quant], ['現場', r.parts.field]].filter(p => p[1] !== null && p[1] !== undefined);
-  if (!parts.length) return '―';
-  const body = parts.map(p => `${p[0]} ${p[1].toFixed(1)}点`).join(' ＋ ');
-  return `${body} ＝ ${r.total.toFixed(1)}点（満点 ${r.total_max}点）`;
+  const label = { qual: '定性', quant: '目標', field: '現場' };
+  const info = evalWeightInfo(r);
+  if (!info.present.length) return '―';
+  const body = info.present.map(k => `${label[k]} ${r.parts[k].toFixed(1)}点×${(info.eff[k] * 100).toFixed(info.present.length < 3 ? 1 : 0)}%`).join(' ＋ ');
+  const tail = r.total === null ? '―' : r.total.toFixed(1);
+  return `${body} ＝ ${tail}点（満点100点）${r.partial ? '　※未評価の区分の配分を除き、残りで按分' : ''}`;
 }
 
 // ===== 評価の確認：表示の切替（進捗・総合点・印刷）=====
@@ -2048,8 +2106,8 @@ function renderEvalPersonDetail(r) {
       <div style="font-size:30px;font-weight:700">${r.total === null ? '―' : r.total.toFixed(1)}<span style="font-size:15px;font-weight:400;color:var(--sub)"> / ${r.total_max}点</span></div>
       <div class="muted" style="font-size:13px">${evalFormula(r)}</div></div>
       ${r.partial ? '<div class="muted" style="font-size:12px">※未評価の区分を除いて計算</div>' : ''}`;
-  const secCard = (label, g, groups, want, title, selfCol) => `<div class="card" style="margin-top:14px;padding:18px">
-    <div style="margin-bottom:10px">${tile(label, g, groups, want, '合計点に加算')}</div>
+  const secCard = (label, g, groups, want, title, selfCol, wPct) => `<div class="card" style="margin-top:14px;padding:18px">
+    <div style="margin-bottom:10px">${tile(label, g, groups, want, `合計への配分 ${wPct}%`)}</div>
     ${itemTable(title, groups, want, selfCol)}
   </div>`;
   return `<div style="margin-top:20px">
@@ -2057,9 +2115,9 @@ function renderEvalPersonDetail(r) {
       <h4 style="margin:0 0 4px;font-size:18px">${esc(r.name)}（${esc(r.user_id)}）</h4>
       ${sum}
     </div>
-    ${secCard('定性（管理者・幹部）', r.qual, ['rep', 'peer'], '定性', '定性評価（項目ごと）', true)}
-    ${secCard('目標（係数つき）', r.quant, ['quant'], '基準', '目標評価（項目ごと・係数つき）', false)}
-    ${secCard('現場（店長）', r.field, ['store'], '現場', '現場評価（項目ごと）', false)}
+    ${secCard('定性（管理者・幹部）', r.qual, ['rep', 'peer'], '定性', '定性評価（項目ごと）', true, 70)}
+    ${secCard('目標（係数つき）', r.quant, ['quant'], '基準', '目標評価（項目ごと・係数つき）', false, 20)}
+    ${secCard('現場（店長）', r.field, ['store'], '現場', '現場評価（項目ごと）', false, 10)}
   </div>`;
 }
 // 総合点：選んだ対象者の分だけ表示する
